@@ -1,0 +1,17 @@
+{
+  "name": "Memora",
+  "short_name": "Memora",
+  "description": "Le tue flashcard: ripetizione spaziata, ripasso e simulazione orale.",
+  "lang": "it",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#b4c6dd",
+  "theme_color": "#b4c6dd",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

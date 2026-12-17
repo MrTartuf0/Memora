@@ -1,0 +1,602 @@
+{
+  "id": "lab-gestione-emergenza",
+  "title": "Lab. Gestione dell'Emergenza",
+  "description": "Le 66 domande dell'orale con le risposte riviste sulle dispense del corso (UniPG).",
+  "updatedAt": "2026-12-17T15:00:00.000Z",
+  "cards": [
+    {
+      "id": "q01",
+      "front": "Cos'è un'emergenza, in particolare in ambito informatico?",
+      "back": "In generale è un **momento critico che richiede un intervento immediato**.\n\nIn ambito informatico è l'**interruzione parziale o totale della disponibilità** di un sistema, di informazioni o di dati. Quando succede si parla di **incidente**.",
+      "tags": [
+        "emergenza"
+      ],
+      "source": "Slide della lezione generale"
+    },
+    {
+      "id": "q02",
+      "front": "In ambito informatico, in che modi può presentarsi un'emergenza?",
+      "back": "In due modi, anche insieme:\n- **fisico**: calamità naturale, incendio, furto, guasto dell'hardware\n- **logico**: attacco informatico, cancellazione involontaria di dati, backup mancato",
+      "tags": [
+        "emergenza"
+      ],
+      "source": "Slide della lezione generale"
+    },
+    {
+      "id": "q03",
+      "front": "Quali sono le fasi di gestione di un incidente?",
+      "back": "Secondo la **ISO/IEC 27035** sono cinque, in un **ciclo che si ripete**:\n1. **Preparazione**: procedure e piano di risposta agli incidenti (**IRP**) con ruoli, responsabilità e risorse\n2. **Identificazione**: monitoraggio dei sistemi e segnalazioni del personale\n3. **Valutazione**: gravità e impatto (fonte, vettore d'attacco, sistemi compromessi)\n4. **Risposta**: contenere, mitigare o risolvere (isolare i sistemi, togliere il malware, ripristinare da backup sicuri)\n5. **Apprendimento**: analisi di quanto successo, anche forense, e aggiornamento dell'IRP",
+      "tags": [
+        "emergenza"
+      ],
+      "source": "Slide della lezione generale"
+    },
+    {
+      "id": "q04",
+      "front": "Qual è la differenza tra gestione e risposta all'incidente informatico?",
+      "back": "- La **gestione** è un processo **olistico**: copre tutto il ciclo di vita dell'incidente, dalla preparazione (piani, formazione, strumenti) all'analisi post-incidente e al **miglioramento continuo**. Considera anche persone, reputazione e aspetti legali.\n- La **risposta** (incident response) è la parte **tecnica e operativa**: le azioni immediate durante e subito dopo l'incidente per **limitare i danni e ripristinare** i sistemi.\n\nLa risposta è una **componente** della gestione. Esempio, furto di dati: la risposta blocca l'accesso e ripristina dai backup; la gestione coordina il team, comunica con clienti e autorità e aggiorna l'IRP.",
+      "tags": [
+        "emergenza"
+      ],
+      "source": "Slide della lezione generale"
+    },
+    {
+      "id": "q05",
+      "front": "Qual è l'obiettivo del Risk Management?",
+      "back": "Capire come **prevenire gli eventi dannosi** per l'organizzazione e, quando non è possibile, **attenuarne le conseguenze o trasferirle** ad altri (ad esempio con un'assicurazione), in un'ottica di **business continuity**.\n\nPer la ISO 31000 lo scopo è **creare e proteggere valore**, dando a chi decide le informazioni per raggiungere gli obiettivi. Il rischio è l'**effetto dell'incertezza sugli obiettivi**, positivo o negativo.",
+      "tags": [
+        "risk-management"
+      ],
+      "source": "Dispensa 1 (ISO 31000/31010)"
+    },
+    {
+      "id": "q06",
+      "front": "Cos'è il ciclo di Deming?",
+      "back": "È il **PDCA: Plan, Do, Check, Act** (pianificare, eseguire, verificare, agire). Un metodo **iterativo** per il controllo e il **miglioramento continuo** di processi, prodotti e servizi, ideato da W. E. Deming negli anni Cinquanta.\n\nNel risk management è un punto di partenza per costruire il framework: si comincia studiando l'organizzazione in modo oggettivo, **senza bias** (cosa fa, dove, come, con chi e con cosa).",
+      "tags": [
+        "risk-management"
+      ],
+      "source": "Dispensa 1 (ISO 31000/31010)"
+    },
+    {
+      "id": "q07",
+      "front": "Cosa si intende per determinazione del contesto nell'ambito della ISO 31000?",
+      "back": "È la fase **«scope, context and criteria»**: si definisce l'ambiente **interno ed esterno** in cui l'organizzazione persegue i suoi obiettivi.\n\nRichiede di conoscere processo decisionale, **stakeholder** interni ed esterni, obiettivi e strategie, norme adottate, ruoli e processi.\n\nServe a fissare i **criteri di rischio**: come si misurano conseguenze e probabilità, quale livello di rischio è **accettabile** e quale richiede un **trattamento**.",
+      "tags": [
+        "risk-management"
+      ],
+      "source": "Dispensa 1 (ISO 31000/31010)"
+    },
+    {
+      "id": "q08",
+      "front": "Di quali fasi si compone il risk assessment?",
+      "back": "Di tre fasi:\n1. **Risk identification**\n2. **Risk analysis**\n3. **Risk evaluation**\n\nIl **risk treatment** viene dopo e non fa parte dell'assessment.",
+      "tags": [
+        "risk-management"
+      ],
+      "source": "Dispensa 1 (ISO 31000/31010)"
+    },
+    {
+      "id": "q09",
+      "front": "Cosa si intende per Risk Identification?",
+      "back": "È il processo che **individua, riconosce e descrive i rischi** che potrebbero aiutare o impedire all'organizzazione di raggiungere i propri obiettivi.\n\nConsidera ad esempio cause ed eventi, minacce e opportunità, cambiamenti nel contesto, valore degli asset, conseguenze sugli obiettivi. Servono informazioni pertinenti e aggiornate.",
+      "tags": [
+        "risk-management"
+      ],
+      "source": "Dispensa 1 (ISO 31000/31010)"
+    },
+    {
+      "id": "q10",
+      "front": "Cosa si intende per Risk Analysis?",
+      "back": "È il processo con cui si **comprende la natura del rischio** e le sue caratteristiche, incluso, dove serve, il **livello di rischio**.\n\nPuò essere **qualitativa, semi-quantitativa o quantitativa**. Considera probabilità e conseguenze, complessità, fattori temporali, **efficacia dei controlli** già presenti.",
+      "tags": [
+        "risk-management"
+      ],
+      "source": "Dispensa 1 (ISO 31000/31010)"
+    },
+    {
+      "id": "q11",
+      "front": "Cosa si intende per Risk Evaluation?",
+      "back": "È il **confronto dei risultati dell'analisi con i criteri di rischio** stabiliti, per decidere quali azioni intraprendere tenendo conto delle conseguenze per gli stakeholder.\n\nPuò portare a: non fare nulla, considerare un **trattamento**, approfondire l'analisi, mantenere i controlli esistenti, riconsiderare gli obiettivi.",
+      "tags": [
+        "risk-management"
+      ],
+      "source": "Dispensa 1 (ISO 31000/31010)"
+    },
+    {
+      "id": "q12",
+      "front": "Cosa si intende per Risk Treatment Plan?",
+      "back": "È il piano che specifica **come verranno implementati i trattamenti** scelti, in modo comprensibile per chi è coinvolto e con un **ordine chiaro**, così che i progressi si possano **monitorare**. Include ad esempio i motivi delle scelte e i benefici attesi.\n\nOpzioni di trattamento: **evitare** il rischio, **rimuoverne la fonte**, **modificare probabilità o conseguenze**, **condividerlo** (contratti, assicurazione), **mantenerlo** con decisione informata, oppure assumerlo per cogliere un'opportunità.",
+      "tags": [
+        "risk-management"
+      ],
+      "source": "Dispensa 1 (ISO 31000/31010)"
+    },
+    {
+      "id": "q13",
+      "front": "Che differenza c'è tra likelihood e probability?",
+      "back": "Sono due concetti della **ISO 31010**:\n- **Likelihood**: la possibilità (verosimiglianza) che qualcosa accada, anche espressa a parole (bassa, media, alta)\n- **Probability**: la misura numerica, un numero **tra 0 e 1** dove 0 è l'impossibilità e 1 la certezza",
+      "tags": [
+        "risk-management"
+      ],
+      "source": "Dispensa 1 (ISO 31000/31010)"
+    },
+    {
+      "id": "q14",
+      "front": "Nell'ambito della ISO 31000, che cos'è il brainstorming?",
+      "back": "Una **tecnica di gruppo** (ISO 31010, allegato B) in cui persone competenti, con una **conversazione libera**, fanno emergere modi in cui qualcosa può andare storto, pericoli, rischi, criteri di decisione e opzioni di trattamento.\n\nPuò essere **formale** (partecipanti preparati, scopo e risultati definiti) o **informale**.",
+      "tags": [
+        "risk-management"
+      ],
+      "source": "Dispensa 1 (ISO 31000/31010)"
+    },
+    {
+      "id": "q15",
+      "front": "Nell'ambito della ISO 31000, che cos'è la BIA (Business Impact Analysis)?",
+      "back": "È la valutazione di come un'**interruzione** inciderebbe sulle **operazioni** dell'organizzazione: identifica i processi, i sistemi e i dati essenziali e **quantifica le capacità necessarie** per gestirla.\n\nÈ una delle tecniche della ISO 31010 e si usa nella fase di valutazione del **Risk Management Plan**.",
+      "tags": [
+        "risk-management"
+      ],
+      "source": "Dispensa 1 (ISO 31000/31010)"
+    },
+    {
+      "id": "q16",
+      "front": "Nell'ambito della ISO 31000, che cos'è lo SWIFT?",
+      "back": "La **Structured What-If Technique**: uno studio sistematico fatto **in team** con domande del tipo **«cosa succederebbe se…?»**, per capire come un sistema, un'organizzazione o una procedura reagiscono a **deviazioni** dal funzionamento normale.\n\nLa situazione viene divisa in **nodi** o elementi chiave per facilitare l'analisi.",
+      "tags": [
+        "risk-management"
+      ],
+      "source": "Dispensa 1 (ISO 31000/31010)"
+    },
+    {
+      "id": "q17",
+      "front": "Di cosa si occupa la serie ISO 27000?",
+      "back": "È la famiglia di norme sui **sistemi di gestione della sicurezza delle informazioni** (ISMS, in italiano SGSI): proteggere le informazioni da attacchi, errori umani, calamità e vulnerabilità.\n\nLe principali:\n- **27000**: panoramica e vocabolario\n- **27001**: **requisiti** dell'ISMS, certificabile, con i controlli dell'Allegato A\n- **27002**: guida ai **controlli** di sicurezza\n- **27005**: gestione del **rischio** per la sicurezza delle informazioni\n\nPer questo corso contano anche la **27035** (gestione degli incidenti) e la **27037** (prove digitali).",
+      "tags": [
+        "iso-27000"
+      ],
+      "source": "Dispensa 2 (ISMS)"
+    },
+    {
+      "id": "q18",
+      "front": "Di cosa si occupa la ISO 27005?",
+      "back": "Descrive il **processo di gestione del rischio per la sicurezza delle informazioni**: definizione del contesto, valutazione (assessment), trattamento, accettazione, comunicazione, monitoraggio e revisione del rischio.\n\nIn pratica rende operativi i requisiti sul rischio della **ISO 27001**, seguendo lo schema della ISO 31000. Gli allegati danno esempi di minacce, vulnerabilità e metodi di valutazione.",
+      "tags": [
+        "iso-27000"
+      ],
+      "source": "Dispensa 2 (ISMS)"
+    },
+    {
+      "id": "q19",
+      "front": "Cos'è il Risk Management Plan?",
+      "back": "È un **documento formale**, scritto a mano o con software dedicati, che descrive tutte le attività di gestione del rischio:\n1. **Identificazione**: elenco dei rischi con cause ed effetti (qui entrano threat intelligence, threat hunting, vulnerability assessment)\n2. **Valutazione**: probabilità, impatto e priorità, con la **BIA**\n3. **Mitigazione**: azioni e responsabili (incident response, digital forensic, remediation)\n4. **Monitoraggio e controllo**: **KPI** e piano di riserva (lesson learned, threat intelligence)",
+      "tags": [
+        "piani"
+      ],
+      "source": "Dispensa 3 (Risk Management Plan)"
+    },
+    {
+      "id": "q20",
+      "front": "Cosa si intende per Disaster Recovery?",
+      "back": "È la parte del **Risk Management Plan** che mitiga i rischi di **eventi catastrofici**: strategie e procedure per **ripristinare le operazioni IT** dopo un disastro e garantire la **business continuity**.\n\nComprende backup e ripristino, ridondanza, piani di comunicazione e **test regolari** del piano.\n\nDue valori chiave: **RTO**, il tempo massimo per ripristinare, e **RPO**, la perdita massima di dati accettabile.",
+      "tags": [
+        "piani"
+      ],
+      "source": "Dispensa 4 (Disaster Recovery)"
+    },
+    {
+      "id": "q21",
+      "front": "Quali sono i tipi di backup in base all'operatività?",
+      "back": "- **A caldo (hot backup)**: con il sistema **in funzione** e accessibile. Nessuna interruzione dei servizi, ma servono tecniche sofisticate per avere dati coerenti.\n- **A freddo (cold backup)**: con il sistema **spento o offline**. Dati integri, ma i servizi si fermano.\n\nIn base al contenuto invece: **completo**, **incrementale** (cambiamenti dall'ultimo backup di qualsiasi tipo), **differenziale** (cambiamenti dall'ultimo completo).",
+      "tags": [
+        "piani"
+      ],
+      "source": "Dispensa 4 (Disaster Recovery)"
+    },
+    {
+      "id": "q22",
+      "front": "Cos'è la Vulnerability Assessment e come si integra nel Risk Management Plan?",
+      "back": "È il processo che **identifica le vulnerabilità** dell'organizzazione (tecniche e umane), ne **valuta il rischio** e l'impatto e propone **contromisure** per ridurle o eliminarle.\n\nNel risk management entra nelle fasi di:\n- **valutazione dei rischi**: punteggio di gravità con il **CVSS**, da 0 a 10\n- **mitigazione**: interventi concreti in ordine di priorità (patch, password, formazione)\n- **monitoraggio e revisione**: è un processo **continuo**\n\nNel Risk Management Plan fa parte anche dell'**identificazione** dei rischi. Strumenti: Nessus Essentials, OpenVAS.",
+      "tags": [
+        "minacce"
+      ],
+      "source": "Dispensa 5 (Vulnerability Assessment)"
+    },
+    {
+      "id": "q23",
+      "front": "Cosa si intende per hacker state-sponsored?",
+      "back": "Hacker **assunti da un governo**. Proteggono il proprio Paese dagli attacchi, ma possono anche **raccogliere informazioni** su altri Stati o **compromettere infrastrutture critiche** e servizi pubblici. Sono tra gli avversari con più risorse.\n\nGli altri avversari: **script kiddie**, **hacktivist**, **insider**, **crimine organizzato** (APT).",
+      "tags": [
+        "minacce"
+      ],
+      "source": "Dispensa 5 (Vulnerability Assessment)"
+    },
+    {
+      "id": "q24",
+      "front": "Cos'è la threat intelligence?",
+      "back": "È il **processo di raccolta, analisi e diffusione di informazioni** sulle minacce informatiche, attuali o potenziali, che possono colpire un'organizzazione: dati tecnici (IoC, TTP) e contesto (motivazioni, tendenze).\n\nNon è la *threat data* (un semplice elenco di minacce): è una visione d'insieme che **supporta le decisioni**.\n\nPuò essere **strategica** (per il management), **tattica** (IoC per i tecnici, dura poco) e **operativa** (chi attacca, perché e come: le TTP).",
+      "tags": [
+        "minacce"
+      ],
+      "source": "Dispensa 5 (Vulnerability Assessment)"
+    },
+    {
+      "id": "q25",
+      "front": "Cos'è il threat hunting?",
+      "back": "È la **ricerca proattiva** di minacce nella propria rete, partendo dall'ipotesi che l'attaccante **sia già dentro**, silenzioso, sfuggito ai sistemi automatici.\n- **Fronte interno**: analisi dei log, digital forensic, memory forensic, network forensic, malware analysis\n- **Fronte esterno**: threat intelligence e indicatori di compromissione (**IoC**) noti\n\nRichiede di pensare come l'attaccante, conoscendo la **kill chain**.",
+      "tags": [
+        "minacce"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q26",
+      "front": "Cos'è la cyber kill chain?",
+      "back": "È il modello delle **7 fasi** con cui si muove un attaccante:\n1. **Reconnaissance**: raccolta di informazioni sul bersaglio\n2. **Weaponization**: creazione dell'arma o dell'exploit\n3. **Delivery**: consegna (email, download, messaggi)\n4. **Exploitation**: sfruttamento della vulnerabilità\n5. **Installation**: backdoor per restare nel sistema\n6. **Command and Control (C2)**: controllo remoto dei sistemi infetti\n7. **Actions on objectives**: esfiltrazione dei dati, sabotaggio, botnet",
+      "tags": [
+        "minacce"
+      ],
+      "source": "Dispensa 5 (Vulnerability Assessment)"
+    },
+    {
+      "id": "q27",
+      "front": "Cos'è un pen test?",
+      "back": "Il **penetration test** **simula attacchi reali** e sfrutta le vulnerabilità trovate per ottenere accesso, così da capire quanto il sistema **resiste**.\n\nDifferenza con la vulnerability assessment: la VA **trova ed elenca** le vulnerabilità, spesso con scanner automatici, e ne valuta il rischio; il pen test le **sfrutta davvero**. È utile nelle fasi di mitigazione e di monitoraggio.",
+      "tags": [
+        "minacce"
+      ],
+      "source": "Dispensa 5 (Vulnerability Assessment)"
+    },
+    {
+      "id": "q28",
+      "front": "Cos'è un EDR?",
+      "back": "**Endpoint Detection and Response**: software che **monitora continuamente gli endpoint** (PC, server, dispositivi mobili) per rilevare le minacce e rispondere. È l'evoluzione dell'antivirus: non usa solo le firme ma osserva il **comportamento** (ad esempio un programma che inizia a cifrare file). Esempi: CrowdStrike Falcon, Microsoft Defender for Endpoint.\n\nDifferenza con il **SIEM**: l'EDR guarda nel dettaglio gli endpoint, il SIEM raccoglie e **correla i log** di tutta l'organizzazione.",
+      "tags": [
+        "minacce"
+      ],
+      "source": "Slide della lezione generale"
+    },
+    {
+      "id": "q29",
+      "front": "Cos'è la Digital Forensic?",
+      "back": "È la branca della scienza forense che si occupa di **identificazione, acquisizione, conservazione, analisi e presentazione** delle prove digitali, utilizzabili in un contesto legale.\n\nServe a **ricostruire eventi passati o in corso**: incidenti e crimini informatici, threat hunting, indagini aziendali, recupero dati.",
+      "tags": [
+        "forensic"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q30",
+      "front": "Che differenza c'è tra acquisizione forense e acquisizione legale?",
+      "back": "- **Forense**: segue criteri tecnici fissati a livello **internazionale**, come la **ISO 27037**: copia integra, ripetibile e verificabile, con l'**hash**.\n- **Legale**: segue le regole della **legislazione del Paese** in cui avviene. In Italia si ricavano dalla **Legge 48/2008** (ratifica della Convenzione di Budapest): serve una procedura che assicuri la **conformità dei dati acquisiti agli originali** e la loro **immodificabilità**.",
+      "tags": [
+        "forensic"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q31",
+      "front": "Quali sono le modalità di acquisizione?",
+      "back": "- **Live**: da un dispositivo **acceso**, che cambia anche mentre lo si acquisisce (ad esempio la RAM)\n- **Post mortem**: da un dispositivo **inerte** (un CD) o reso inerte (un disco con **blocco in scrittura** hardware o software)\n\nIn entrambi i casi può essere **fisica** (bit a bit), **logica** (una partizione) o di **singoli file e cartelle**. L'integrità della copia si dimostra con l'**hash** (MD5, SHA1, SHA256).",
+      "tags": [
+        "forensic"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q32",
+      "front": "Qual è la ISO che si occupa di acquisizioni forensi?",
+      "back": "La **UNI CEI EN ISO/IEC 27037**: linee guida per **identificazione, raccolta, acquisizione e conservazione** delle prove digitali, con le buone pratiche per ogni fase.\n\nDistingue tra **DEFR** e **DES** e descrive la **catena di custodia**.",
+      "tags": [
+        "forensic"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q33",
+      "front": "Quali caratteristiche dovrebbe avere la prova forense?",
+      "back": "Secondo la **ISO 27037**:\n- **Pertinenza**: contiene dati utili all'indagine\n- **Affidabilità**: è un risultato riproducibile dell'originale\n- **Sufficienza**: contiene tutte le informazioni del caso\n- **Verificabilità**: la documentazione permette a terzi di verificare il lavoro\n- **Giustificabilità**: si dimostra che era la scelta migliore in quel momento\n\nVa conservata con la **catena di custodia**: chi l'ha avuta, quando e perché.",
+      "tags": [
+        "forensic"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q34",
+      "front": "Chi è il DEFR?",
+      "back": "Il **Digital Evidence First Responder**: chi **interviene per primo** sulla scena di un incidente. Raccoglie e acquisisce le prove ed è responsabile della loro corretta gestione.\n\nNel lavoro di ogni giorno è chi fa **incident response**.",
+      "tags": [
+        "forensic"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q35",
+      "front": "Chi è il DES?",
+      "back": "Il **Digital Evidence Specialist**: fa le stesse attività del DEFR ma con **competenze specialistiche**, che gli permettono attività tecniche più complesse, anche **post mortem**, con attrezzature hardware e software dedicate.\n\nDi solito è chi fa l'**analisi** successiva.",
+      "tags": [
+        "forensic"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q36",
+      "front": "Cos'è il cyber triage?",
+      "back": "Come il triage al pronto soccorso: una **rapida valutazione tecnica** del sistema **prima dell'analisi vera**, per capire cosa sta succedendo e cosa salvare subito.\n\nSu una macchina infetta mette al sicuro i **dati volatili** che si perderebbero spegnendola e fa una «fotografia» per un'analisi veloce.\n\nSi fa **a mano** (dump della RAM con **FTK Imager** o **DumpIt**, copia di registri ed eventi) o con strumenti automatici come **Magnet Response**.",
+      "tags": [
+        "forensic"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q37",
+      "front": "Quali sono le fasi minime di un triage?",
+      "back": "- **Dump e analisi della RAM**\n- **Analisi del registro**\n- **Event logs**\n- **Prefetch**\n- **Cattura e analisi dei processi** in esecuzione\n- **Amcache**\n- **ShimCache**",
+      "tags": [
+        "forensic"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q38",
+      "front": "Di cosa si occupa la Memory Forensic?",
+      "back": "Dell'**analisi della RAM** di un sistema. La memoria è il posto migliore dove cercare un **malware**: anche se si nasconde lascia tracce, e ci restano attività che altrove non lasciano segni (navigazione in incognito, web chat, malware **fileless**).\n\nPrima si fa il **dump** (FTK Imager, DumpIt, Magnet Response, Belkasoft RAM Capturer), poi lo si analizza con **Volatility** o Magnet Axiom.\n\nParte della RAM si trova anche a PC spento: `hiberfil.sys`, `MEMORY.DMP`, `pagefile.sys`, `swapfile.sys`.",
+      "tags": [
+        "forensic"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q39",
+      "front": "Con quali applicazioni posso acquisire la RAM di un sistema Linux?",
+      "back": "Con **fmem** e **LiME**, entrambe richiedono i **privilegi di root**:\n- **fmem** crea il device `/dev/fmem` e acquisisce con `dd`, in formato raw\n- **LiME** permette anche l'acquisizione **via rete**, calcola l'**hash** del dump e supporta vari formati",
+      "tags": [
+        "forensic"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q40",
+      "front": "Cos'è il registro di sistema di Windows?",
+      "back": "È un **database gerarchico** con le **impostazioni di configurazione** di Windows e delle applicazioni: profili utente, software installato, hardware collegato (ad esempio le chiavette USB), impostazioni di sistema, associazioni dei file.\n\nÈ fatto di **chiavi** (come cartelle) e **valori**. Le chiavi principali (hive) sono **HKCR, HKCU, HKLM, HKU, HKCC**.",
+      "tags": [
+        "windows"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q41",
+      "front": "Come si analizza il registro di sistema di Windows?",
+      "back": "A mano con **regedit**, oppure in modo assistito con **RegRipper**, partendo dai file:\n- **SAM, SOFTWARE, SYSTEM** in `Windows\\System32\\config`\n- **NTUSER.DAT** nella cartella di ogni utente\n\nGli strumenti sono ottimi per **profilare l'utente** (chi usa il PC e come); per le informazioni più profonde serve l'analisi manuale.",
+      "tags": [
+        "windows"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q42",
+      "front": "Cosa sono le ShellBags?",
+      "back": "Chiavi del registro che memorizzano le **preferenze di visualizzazione delle cartelle** aperte con **Esplora risorse**: dimensioni della finestra, colonne, ordinamento, icone, tipo di vista.\n\nIn forensic **provano che una cartella è stata aperta**, anche su **dispositivi esterni** ormai scollegati. Limiti: registrano solo Esplora risorse (non la riga di comando) e possono essere sovrascritte.\n\nSi trovano in `NTUSER.DAT` e `UsrClass.dat`, chiavi **Bags** e **BagMRU**.",
+      "tags": [
+        "windows"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q43",
+      "front": "Cos'è la ShimCache?",
+      "back": "La **ShimCache** (o AppCompatCache) serve a **migliorare la compatibilità delle applicazioni**: permette ai programmi vecchi di funzionare sulle versioni nuove di Windows applicando delle «shim».\n\nMemorizza **percorso dell'eseguibile, data di ultima modifica, dimensione**, un flag di esecuzione e le shim applicate.\n\nIn forensic prova che un eseguibile **era presente** sul sistema, anche se poi è stato cancellato o spostato. Sta nel registro: `HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\AppCompatCache`.",
+      "tags": [
+        "windows"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q44",
+      "front": "Cosa sono gli Event logs?",
+      "back": "File binari, simili a un **database**, in cui vengono registrati **tutti gli eventi** del sistema operativo. Ogni evento ha un **Event ID**, origine, data e ora, livello, utente, computer e descrizione.\n\nI più importanti: **Application**, **System**, **Security** (accessi riusciti e falliti, modifiche agli account) e **Setup**.\n\nDa Windows Vista si trovano in `%SystemRoot%\\System32\\winevt\\Logs\\*.evtx`.",
+      "tags": [
+        "windows"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q45",
+      "front": "Cos'è il Prefetch?",
+      "back": "Una funzione di Windows che **accelera l'avvio delle applicazioni** usate spesso: alla prima esecuzione registra file e DLL caricati in un file nella cartella `C:\\Windows\\Prefetch`.\n\nIn forensic è la **prova che un programma è stato eseguito**: dice quando è stato eseguito l'ultima volta (a volte anche le precedenti) e da dove. Utile per scoprire l'esecuzione di un malware.\n\nLimite: Windows ne conserva **128** (fino a Windows 7) o **1024** (da Windows 8), poi cancella i più vecchi.",
+      "tags": [
+        "windows"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q46",
+      "front": "Cos'è un processo di Windows?",
+      "back": "È un'**istanza in esecuzione di un'applicazione** (la stessa app può averne più d'una) che usa risorse di sistema: memoria, CPU, file aperti.\n\nOgni processo ha un **PID** univoco. Si analizzano con **Task Manager** o con **Process Explorer** della suite Sysinternals.",
+      "tags": [
+        "windows"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q47",
+      "front": "Come si cerca un processo sospetto?",
+      "back": "Si controllano:\n- **nome e utente**: nomi che imitano processi noti, privilegi elevati o utenti insoliti\n- **percorso** dell'eseguibile (è dove dovrebbe essere?), thread e **DLL** caricate\n- **connessioni di rete** con `netstat`: IP o porte sospette\n- **avvio automatico** con **Autoruns**\n- **albero dei processi**: un figlio che non ha senso sotto un processo normale\n- **handle** aperti e **stringhe** dentro il programma\n- **hash** del programma su **VirusTotal**",
+      "tags": [
+        "windows"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q48",
+      "front": "Cos'è l'Amcache?",
+      "back": "Un file di registro (**Amcache.hve**, da Windows 7) con i metadati su **esecuzione di programmi e installazione di applicazioni**: percorso, **hash SHA1** (per file sotto circa 31 MB), dimensione, date (compilazione, modifica, primo avvio stimato), editore, driver e dispositivi Plug and Play.\n\nIn forensic prova che un file **è esistito** sul sistema anche se Prefetch ed eventi sono stati cancellati, ma **non che sia stato eseguito**. L'hash si può cercare su VirusTotal.",
+      "tags": [
+        "windows"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q49",
+      "front": "Quale applicazione si usa per acquisire in modo forense con Linux?",
+      "back": "**Guymager**.\n\nSu Windows lo strumento più usato è **FTK Imager** di Exterro.",
+      "tags": [
+        "strumenti"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q50",
+      "front": "Cos'è la Network Forensic?",
+      "back": "È la branca che **raccoglie e analizza il traffico** tra sistemi collegati in rete: serve a scoprire comportamenti anomali, capire quanto è estesa la compromissione e come si muove l'attaccante.\n\nModalità: **real-time** (NIDS/NIPS), **post-mortem**, **flow-based** (solo i flussi), **content-based** (il contenuto dei pacchetti).\n\nFonti: catture **pcap/pcapng**, log di proxy, firewall, mail e web server, alert. Strumenti: **Wireshark** e **NetworkMiner**.",
+      "tags": [
+        "forensic"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q51",
+      "front": "Qual è il comando di Volatility 2 per vedere i processi che hanno connessioni di rete attive?",
+      "back": "`volatility -f memdump.raw --profile=Win7SP1x64 netscan`\n\nIn Volatility 2 il **profilo** del sistema è obbligatorio (si trova con `imageinfo`). In Volatility 3 viene riconosciuto da solo: `vol -f memdump.raw windows.netscan`.",
+      "tags": [
+        "strumenti"
+      ],
+      "source": "Dispensa 6 (Digital Forensic), Laboratori"
+    },
+    {
+      "id": "q52",
+      "front": "Qual è il comando di Volatility 2 per trovare nel dump della RAM i processi che potrebbero contenere malware?",
+      "back": "`volatility -f memdump.raw --profile=Win7SP1x64 malfind`\n\n**malfind** cerca **codice iniettato** nei processi: zone di memoria **eseguibili e scrivibili** (`PAGE_EXECUTE_READWRITE`) che non corrispondono a un file su disco. Mostra PID, indirizzo, hexdump e disassembly: un'intestazione **MZ** è un forte indizio. Con `--dump-dir` salva le zone trovate.\n\nIn Volatility 3: `windows.malfind`.",
+      "tags": [
+        "strumenti"
+      ],
+      "source": "Dispensa 6 (Digital Forensic), Laboratori"
+    },
+    {
+      "id": "q53",
+      "front": "Qual è il comando per calcolare lo SHA256 di un file?",
+      "back": "`certutil -hashfile nomefile SHA256`\n\nSenza l'algoritmo certutil calcola lo **SHA1**. Funziona anche con `MD5` e `SHA512`. Su Linux: `sha256sum nomefile`.",
+      "tags": [
+        "strumenti"
+      ],
+      "source": "Laboratori"
+    },
+    {
+      "id": "q54",
+      "front": "Cos'è il process hollowing?",
+      "back": "Una tecnica di **iniezione di codice**: il malware avvia un **processo legittimo in pausa** (sospeso), ne **svuota la memoria**, ci scrive il **proprio codice** e lo fa ripartire. Così gira **sotto il nome di un processo affidabile** (ad esempio `svchost.exe`) e sfugge ai controlli.\n\nSi scopre con **malfind** (zone eseguibili con intestazione **MZ** non legate a file su disco) o con **Hollows Hunter**.",
+      "tags": [
+        "malware"
+      ],
+      "source": "Laboratori"
+    },
+    {
+      "id": "q55",
+      "front": "Cos'è una webshell?",
+      "back": "Uno **script malevolo caricato su un web server compromesso** (ad esempio un file PHP o ASPX) che permette all'attaccante di **eseguire comandi da remoto** dal browser, come se avesse un terminale sul server. Serve anche a **restare** nel sistema.\n\nSi cerca tra i file del sito (file recenti o strani, funzioni come `eval`, `system`, `exec`, `base64_decode`) e nei **log del web server** (richieste insolite, spesso POST).",
+      "tags": [
+        "malware"
+      ],
+      "source": "Laboratori"
+    },
+    {
+      "id": "q56",
+      "front": "Quali sono i sistemi di persistenza più comuni di un malware su un PC?",
+      "back": "Persistenza vuol dire **ripartire a ogni avvio**. I modi più comuni:\n- chiavi **Run / RunOnce** del registro\n- cartella di **esecuzione automatica** (Startup)\n- **servizi** di Windows (girano in background anche senza un utente collegato)\n- **attività pianificate** (scheduled tasks)\n\nSi trovano con **Autoruns**. Il process hollowing invece serve a **nascondersi**, non a restare dopo il riavvio.",
+      "tags": [
+        "malware"
+      ],
+      "source": "Dispensa 6 (Digital Forensic), Laboratori"
+    },
+    {
+      "id": "q57",
+      "front": "Con quale software open source analizzeresti il contenuto di un PC? E di un dispositivo mobile?",
+      "back": "**Autopsy**: piattaforma forense gratuita e open source con interfaccia grafica, basata su The Sleuth Kit. Si crea un **caso**, si aggiunge una **fonte** (immagine disco, disco locale, file) e si lanciano i **moduli di analisi** (ingest): file cancellati, parole chiave, attività web, hash, EXIF, timeline. Alla fine si genera un **report**.\n\nFunziona anche per i **dispositivi mobili** (modulo Android); altri strumenti open source per smartphone sono **ALEAPP** (Android) e **iLEAPP** (iOS).\n\nCommerciali: EnCase, Magnet Axiom, Cellebrite UFED, Oxygen.",
+      "tags": [
+        "strumenti"
+      ],
+      "source": "Slide della lezione generale, Laboratori"
+    },
+    {
+      "id": "q58",
+      "front": "Con quale software analizzeresti il traffico di rete?",
+      "back": "Con **Wireshark**: cattura e analizza il traffico, salva in **pcap/pcapng**, permette di filtrare (ad esempio `http` o `ip.addr == …`), di seguire i flussi e di **esportare i file** passati in rete.\n\nIn alternativa **NetworkMiner**, comodo per estrarre file, immagini, email e password.",
+      "tags": [
+        "strumenti"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q59",
+      "front": "In Wireshark, qual è la funzione che estrae un file dal flusso di dati?",
+      "back": "**File → Esporta oggetti** (Export Objects) → **HTTP**, SMB, TFTP, IMF, DICOM: elenca i file passati nella cattura e li salva su disco (ad esempio il malware scaricato o i dati esfiltrati), così poi se ne calcola l'hash.\n\n**Segui flusso** (Follow TCP/HTTP Stream) invece mostra la conversazione, ma non estrae il file.",
+      "tags": [
+        "strumenti"
+      ],
+      "source": "Laboratori"
+    },
+    {
+      "id": "q60",
+      "front": "Come si potrebbe individuare un C&C partendo da un PC compromesso?",
+      "back": "- **Connessioni attive**: `netstat -ano` sul PC, oppure `netscan` di Volatility sul dump della RAM, per collegare il **processo sospetto** a un IP e a una porta remota\n- **Traffico di rete** con Wireshark: connessioni **regolari e ripetute** verso lo stesso IP o dominio (**beaconing**), richieste **DNS** strane, porte insolite\n- **Verifica** di IP e domini su **VirusTotal** o fonti di **threat intelligence**\n- **Analisi del malware** (stringhe, configurazione) per trovare l'indirizzo del server",
+      "tags": [
+        "malware"
+      ],
+      "source": "Dispensa 6 (Digital Forensic), Laboratori"
+    },
+    {
+      "id": "q61",
+      "front": "Cos'è un attacco BadUSB?",
+      "back": "Un dispositivo USB con **firmware modificato** che il computer riconosce come **tastiera** (HID): appena collegato **digita da solo** comandi a grande velocità (ad esempio con un **Rubber Ducky**), per scaricare un malware o aprire una shell. Sfrutta la fiducia del sistema nei dispositivi **Plug and Play**, quindi spesso l'antivirus non lo ferma.\n\nLa chiavetta lasciata in giro perché qualcuno la colleghi (USB drop) è il modo per farlo arrivare alla vittima.",
+      "tags": [
+        "malware"
+      ],
+      "source": "Laboratori"
+    },
+    {
+      "id": "q62",
+      "front": "Cos'è Sysinternals?",
+      "back": "Una suite di **strumenti gratuiti di Microsoft** (creata da Mark Russinovich) per la diagnostica e l'analisi di Windows, molto usata per cercare malware:\n- **Process Explorer**: processi, DLL, handle\n- **Autoruns**: programmi ad avvio automatico (persistenze)\n- **Process Monitor** (Procmon): attività su file, registro e rete\n- **TCPView**: connessioni di rete",
+      "tags": [
+        "strumenti"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q63",
+      "front": "Cos'è Hollows Hunter?",
+      "back": "Uno strumento **open source** (di hasherezade, basato su **PE-sieve**) che **scansiona tutti i processi attivi** per trovare **process hollowing** e altre **iniezioni di codice**: confronta la memoria dei processi con gli eseguibili su disco e può fare il **dump** delle parti modificate per analizzarle.",
+      "tags": [
+        "strumenti"
+      ],
+      "source": "Laboratori"
+    },
+    {
+      "id": "q64",
+      "front": "Cos'è un PID?",
+      "back": "Il **Process Identifier**: il numero **univoco** che il sistema operativo assegna a ogni processo attivo per tenere traccia delle sue risorse. Più istanze dello stesso programma hanno PID diversi.\n\nSi vede in **Task Manager** (scheda Dettagli) o in **Process Explorer**.",
+      "tags": [
+        "windows"
+      ],
+      "source": "Dispensa 6 (Digital Forensic)"
+    },
+    {
+      "id": "q65",
+      "front": "Cos'è Tsurugi?",
+      "back": "Una **distribuzione Linux** open source, basata su **Ubuntu**, pensata per **digital forensic**, incident response e analisi dei malware. Si può avviare **live** da chiavetta USB e include già molti strumenti per acquisire e analizzare dischi, memoria, rete e malware.",
+      "tags": [
+        "strumenti"
+      ],
+      "source": "Laboratori"
+    },
+    {
+      "id": "q66",
+      "front": "A cosa serve VirusTotal?",
+      "back": "È un servizio online gratuito che **analizza file, URL, domini, IP e hash** con decine di antivirus e motori di analisi.\n\nIn forensic si cerca l'**hash** di un file sospetto per sapere se è un **malware noto**, senza dover caricare il file.",
+      "tags": [
+        "strumenti"
+      ],
+      "source": "Dispensa 6 (Digital Forensic), Laboratori"
+    }
+  ]
+}

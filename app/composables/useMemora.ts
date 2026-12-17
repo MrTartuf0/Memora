@@ -1,0 +1,472 @@
+import { computed, reactive } from 'vue'
+import type { CardData, Deck, DeckFile, Grade, Overlay, Progress, Settings } from '~/utils/types'
+import { cardState, schedule } from '~/utils/srs'
+import { cleanTags, hashId, normalizeText, randomId, slugify, uniqueId } from '~/utils/ids'
+
+/*
+ * Archivio dell'app.
+ * - I mazzi della repo (cartella decks/) vengono inclusi nella build e non si modificano mai:
+ *   le modifiche fatte dall'app finiscono in un "overlay" salvato sul dispositivo.
+ * - I mazzi creati nell'app, gli overlay, i progressi e le impostazioni stanno in localStorage.
+ */
+
+const STORAGE = {
+  local: 'memora:v1:local-decks',
+  overlays: 'memora:v1:overlays',
+  progress: 'memora:v1:progress',
+  settings: 'memora:v1:settings',
+} as const
+
+export const DEFAULT_SETTINGS: Settings = { newPerSession: 20, examCount: 3 }
+
+type CardInput = Partial<CardData> & { front: string }
+
+// ---------- mazzi della repo ----------
+
+const repoModules = import.meta.glob<Partial<DeckFile>>('../../decks/*.json', { eager: true, import: 'default' })
+
+function sanitizeCard(raw: Partial<CardData>, taken: Set<string>): CardData | null {
+  const front = typeof raw.front === 'string' ? raw.front.trim() : ''
+  if (!front) return null
+  const base = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : hashId(front)
+  const id = uniqueId(base, taken)
+  taken.add(id)
+  const card: CardData = { id, front, back: typeof raw.back === 'string' ? raw.back.trim() : '' }
+  const tags = cleanTags(raw.tags)
+  if (tags.length) card.tags = tags
+  if (typeof raw.source === 'string' && raw.source.trim()) card.source = raw.source.trim()
+  return card
+}
+
+function sanitizeDeck(raw: Partial<DeckFile>, id: string): DeckFile {
+  const taken = new Set<string>()
+  const cards = (Array.isArray(raw.cards) ? raw.cards : [])
+    .map(c => sanitizeCard(c, taken))
+    .filter((c): c is CardData => !!c)
+  return {
+    id,
+    title: (typeof raw.title === 'string' && raw.title.trim()) || id,
+    description: (typeof raw.description === 'string' && raw.description.trim()) || undefined,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : undefined,
+    cards,
+  }
+}
+
+// L'id di un mazzo della repo è il nome del file (decks/<id>.json).
+const repoDecks: DeckFile[] = Object.entries(repoModules)
+  .map(([path, mod]) => sanitizeDeck(mod, path.split('/').pop()!.replace(/\.json$/i, '')))
+  .sort((a, b) => a.title.localeCompare(b.title, 'it'))
+
+const repoIds = new Set(repoDecks.map(d => d.id))
+
+// ---------- stato ----------
+
+interface State {
+  localDecks: Record<string, DeckFile>
+  overlays: Record<string, Overlay>
+  progress: Record<string, Progress>
+  settings: Settings
+  /** orologio che avanza da solo: serve a far scadere le carte senza ricaricare */
+  now: number
+  storageError: string | null
+}
+
+const state = reactive<State>({
+  localDecks: {},
+  overlays: {},
+  progress: {},
+  settings: { ...DEFAULT_SETTINGS },
+  now: Date.now(),
+  storageError: null,
+})
+
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+
+function read<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return fallback
+    const value = JSON.parse(raw)
+    return isObject(value) ? value as T : fallback
+  }
+  catch {
+    return fallback
+  }
+}
+
+function write(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+    state.storageError = null
+  }
+  catch {
+    state.storageError = 'Non riesco a salvare sul dispositivo: spazio pieno o navigazione privata. Esporta un backup dalle impostazioni.'
+  }
+}
+
+const save = {
+  local: () => write(STORAGE.local, state.localDecks),
+  overlays: () => write(STORAGE.overlays, state.overlays),
+  progress: () => write(STORAGE.progress, state.progress),
+  settings: () => write(STORAGE.settings, state.settings),
+}
+
+function normalizeOverlay(o: unknown): Overlay {
+  const src = isObject(o) ? o : {}
+  return {
+    meta: isObject(src.meta) ? src.meta as Overlay['meta'] : undefined,
+    edited: isObject(src.edited) ? src.edited as Overlay['edited'] : {},
+    added: Array.isArray(src.added) ? src.added as CardData[] : [],
+    deleted: Array.isArray(src.deleted) ? src.deleted.filter((x): x is string => typeof x === 'string') : [],
+  }
+}
+
+function loadFromStorage() {
+  const local = read<Record<string, Partial<DeckFile>>>(STORAGE.local, {})
+  state.localDecks = Object.fromEntries(
+    Object.entries(local).filter(([id]) => !repoIds.has(id)).map(([id, d]) => [id, sanitizeDeck(d, id)]),
+  )
+  const overlays = read<Record<string, unknown>>(STORAGE.overlays, {})
+  state.overlays = Object.fromEntries(Object.entries(overlays).map(([id, o]) => [id, normalizeOverlay(o)]))
+  state.progress = read<Record<string, Progress>>(STORAGE.progress, {})
+  state.settings = { ...DEFAULT_SETTINGS, ...read<Partial<Settings>>(STORAGE.settings, {}) }
+}
+
+let loaded = false
+function ensureLoaded() {
+  if (loaded || typeof window === 'undefined') return
+  loaded = true
+  loadFromStorage()
+  setInterval(() => { state.now = Date.now() }, 20_000)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) state.now = Date.now()
+  })
+  // un'altra scheda ha salvato: ricarico
+  window.addEventListener('storage', (e) => {
+    if (e.key?.startsWith('memora:')) loadFromStorage()
+  })
+}
+
+// ---------- mazzi uniti (repo + modifiche locali) ----------
+
+function collectTags(cards: CardData[]): string[] {
+  const out: string[] = []
+  for (const c of cards) for (const t of c.tags ?? []) if (!out.includes(t)) out.push(t)
+  return out
+}
+
+function overlayHasChanges(o?: Overlay): boolean {
+  return !!o && (!!o.meta?.title || o.meta?.description !== undefined
+    || Object.keys(o.edited).length > 0 || o.added.length > 0 || o.deleted.length > 0)
+}
+
+function mergeRepoDeck(base: DeckFile, o?: Overlay): Deck {
+  const deleted = new Set(o?.deleted ?? [])
+  const cards: CardData[] = []
+  for (const c of base.cards) {
+    if (deleted.has(c.id)) continue
+    const edit = o?.edited[c.id]
+    cards.push(edit ? { ...c, ...edit, id: c.id } : c)
+  }
+  for (const c of o?.added ?? []) if (!deleted.has(c.id)) cards.push(c)
+  return {
+    ...base,
+    title: o?.meta?.title || base.title,
+    description: o?.meta?.description ?? base.description,
+    cards,
+    origin: 'repo',
+    modified: overlayHasChanges(o),
+    tags: collectTags(cards),
+  }
+}
+
+const decks = computed<Deck[]>(() => [
+  ...repoDecks.map(d => mergeRepoDeck(d, state.overlays[d.id])),
+  ...Object.values(state.localDecks).map(d => ({ ...d, origin: 'local' as const, modified: false, tags: collectTags(d.cards) })),
+])
+
+function getDeck(id: string | undefined): Deck | undefined {
+  return id ? decks.value.find(d => d.id === id) : undefined
+}
+
+function allDeckIds() {
+  return new Set([...repoIds, ...Object.keys(state.localDecks)])
+}
+
+function overlayFor(deckId: string): Overlay {
+  if (!state.overlays[deckId]) state.overlays[deckId] = { edited: {}, added: [], deleted: [] }
+  return state.overlays[deckId]!
+}
+
+function touch(deck: DeckFile) {
+  deck.updatedAt = new Date().toISOString()
+}
+
+// ---------- operazioni sui mazzi ----------
+
+function createDeck(input: { title: string, description?: string, cards?: CardInput[] }): string {
+  const title = input.title.trim() || 'Nuovo mazzo'
+  const id = uniqueId(slugify(title) || 'mazzo', allDeckIds())
+  const taken = new Set<string>()
+  const cards = (input.cards ?? [])
+    .map(c => sanitizeCard({ ...c, id: c.id || randomId() }, taken))
+    .filter((c): c is CardData => !!c)
+  state.localDecks[id] = { id, title, description: input.description?.trim() || undefined, updatedAt: new Date().toISOString(), cards }
+  save.local()
+  return id
+}
+
+function updateDeckMeta(deckId: string, meta: { title: string, description: string }) {
+  const title = meta.title.trim()
+  const description = meta.description.trim()
+  const local = state.localDecks[deckId]
+  if (local) {
+    if (title) local.title = title
+    local.description = description || undefined
+    touch(local)
+    save.local()
+    return
+  }
+  if (!repoIds.has(deckId)) return
+  const base = repoDecks.find(d => d.id === deckId)!
+  const o = overlayFor(deckId)
+  o.meta = {
+    title: title && title !== base.title ? title : undefined,
+    description: description !== (base.description ?? '') ? description : undefined,
+  }
+  if (!o.meta.title && o.meta.description === undefined) delete o.meta
+  save.overlays()
+}
+
+function deleteDeck(deckId: string) {
+  if (!state.localDecks[deckId]) return
+  delete state.localDecks[deckId]
+  dropProgress(deckId)
+  save.local()
+}
+
+/** Toglie tutte le modifiche locali a un mazzo della repo. */
+function resetDeckChanges(deckId: string) {
+  if (!state.overlays[deckId]) return
+  delete state.overlays[deckId]
+  save.overlays()
+}
+
+function addCards(deckId: string, cards: CardInput[], opts: { skipDuplicates?: boolean } = {}) {
+  const deck = getDeck(deckId)
+  if (!deck) return { added: 0, skipped: 0 }
+  const seen = new Set(deck.cards.map(c => normalizeText(c.front)))
+  const taken = new Set(deck.cards.map(c => c.id))
+  const fresh: CardData[] = []
+  let skipped = 0
+  for (const c of cards) {
+    const key = normalizeText(c.front)
+    if (!key) continue
+    if (opts.skipDuplicates && seen.has(key)) {
+      skipped++
+      continue
+    }
+    seen.add(key)
+    const card = sanitizeCard({ ...c, id: c.id && !taken.has(c.id) ? c.id : randomId() }, taken)
+    if (card) fresh.push(card)
+  }
+  const local = state.localDecks[deckId]
+  if (local) {
+    local.cards.push(...fresh)
+    touch(local)
+    save.local()
+  }
+  else {
+    overlayFor(deckId).added.push(...fresh)
+    save.overlays()
+  }
+  return { added: fresh.length, skipped }
+}
+
+function cleanPatch(patch: Partial<Omit<CardData, 'id'>>): Partial<Omit<CardData, 'id'>> {
+  const out: Partial<Omit<CardData, 'id'>> = {}
+  if (typeof patch.front === 'string' && patch.front.trim()) out.front = patch.front.trim()
+  if (typeof patch.back === 'string') out.back = patch.back.trim()
+  if (patch.tags !== undefined) out.tags = cleanTags(patch.tags)
+  if (patch.source !== undefined) out.source = patch.source?.trim() || undefined
+  return out
+}
+
+function applyPatch(card: CardData, patch: Partial<Omit<CardData, 'id'>>) {
+  Object.assign(card, patch)
+  if (!card.tags?.length) delete card.tags
+  if (!card.source) delete card.source
+}
+
+function updateCard(deckId: string, cardId: string, patch: Partial<Omit<CardData, 'id'>>) {
+  const clean = cleanPatch(patch)
+  const local = state.localDecks[deckId]
+  if (local) {
+    const card = local.cards.find(c => c.id === cardId)
+    if (!card) return
+    applyPatch(card, clean)
+    touch(local)
+    save.local()
+    return
+  }
+  if (!repoIds.has(deckId)) return
+  const o = overlayFor(deckId)
+  const added = o.added.find(c => c.id === cardId)
+  if (added) applyPatch(added, clean)
+  else o.edited[cardId] = { ...o.edited[cardId], ...clean }
+  save.overlays()
+}
+
+function deleteCard(deckId: string, cardId: string) {
+  const local = state.localDecks[deckId]
+  if (local) {
+    local.cards = local.cards.filter(c => c.id !== cardId)
+    touch(local)
+    save.local()
+  }
+  else if (repoIds.has(deckId)) {
+    const o = overlayFor(deckId)
+    const before = o.added.length
+    o.added = o.added.filter(c => c.id !== cardId)
+    if (o.added.length === before && !o.deleted.includes(cardId)) o.deleted.push(cardId)
+    delete o.edited[cardId]
+    save.overlays()
+  }
+  delete state.progress[progressKey(deckId, cardId)]
+  save.progress()
+}
+
+/** Mazzo in formato file, pronto per decks/<id>.json */
+function exportDeck(deckId: string): DeckFile | null {
+  const deck = getDeck(deckId)
+  if (!deck) return null
+  return {
+    id: deck.id,
+    title: deck.title,
+    ...(deck.description ? { description: deck.description } : {}),
+    updatedAt: new Date().toISOString(),
+    cards: deck.cards.map(c => ({
+      id: c.id,
+      front: c.front,
+      back: c.back,
+      ...(c.tags?.length ? { tags: c.tags } : {}),
+      ...(c.source ? { source: c.source } : {}),
+    })),
+  }
+}
+
+// ---------- progressi ----------
+
+function progressKey(deckId: string, cardId: string) {
+  return `${deckId}/${cardId}`
+}
+
+function progressOf(deckId: string, cardId: string): Progress | undefined {
+  return state.progress[progressKey(deckId, cardId)]
+}
+
+function review(deckId: string, cardId: string, grade: Grade) {
+  const now = Date.now()
+  state.progress[progressKey(deckId, cardId)] = schedule(progressOf(deckId, cardId), grade, now)
+  state.now = now
+  save.progress()
+}
+
+function dropProgress(deckId: string) {
+  const prefix = `${deckId}/`
+  for (const key of Object.keys(state.progress)) if (key.startsWith(prefix)) delete state.progress[key]
+  save.progress()
+}
+
+function isHard(p?: Progress) {
+  return !!p && (p.lastGrade === 1 || p.lastGrade === 2)
+}
+
+function deckStats(deck: Deck, now = state.now) {
+  const stats = { total: deck.cards.length, new: 0, due: 0, learning: 0, learned: 0, hard: 0 }
+  for (const c of deck.cards) {
+    const p = progressOf(deck.id, c.id)
+    stats[cardState(p, now)]++
+    if (isHard(p)) stats.hard++
+  }
+  return stats
+}
+
+// ---------- impostazioni e backup ----------
+
+function updateSettings(patch: Partial<Settings>) {
+  const clamp = (n: unknown, min: number, max: number, fallback: number) => {
+    const v = Math.round(Number(n))
+    return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback
+  }
+  if (patch.newPerSession !== undefined) state.settings.newPerSession = clamp(patch.newPerSession, 1, 999, DEFAULT_SETTINGS.newPerSession)
+  if (patch.examCount !== undefined) state.settings.examCount = clamp(patch.examCount, 1, 30, DEFAULT_SETTINGS.examCount)
+  save.settings()
+}
+
+function exportBackup() {
+  return {
+    app: 'memora',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    localDecks: state.localDecks,
+    overlays: state.overlays,
+    progress: state.progress,
+    settings: state.settings,
+  }
+}
+
+function importBackup(data: unknown): boolean {
+  if (!isObject(data) || data.app !== 'memora' || data.version !== 1) return false
+  const localDecks = isObject(data.localDecks) ? data.localDecks : {}
+  state.localDecks = Object.fromEntries(
+    Object.entries(localDecks).filter(([id]) => !repoIds.has(id)).map(([id, d]) => [id, sanitizeDeck(d as Partial<DeckFile>, id)]),
+  )
+  state.overlays = Object.fromEntries(Object.entries(isObject(data.overlays) ? data.overlays : {}).map(([id, o]) => [id, normalizeOverlay(o)]))
+  state.progress = (isObject(data.progress) ? data.progress : {}) as Record<string, Progress>
+  state.settings = { ...DEFAULT_SETTINGS, ...(isObject(data.settings) ? data.settings as Partial<Settings> : {}) }
+  save.local()
+  save.overlays()
+  save.progress()
+  save.settings()
+  return true
+}
+
+function clearAll() {
+  state.localDecks = {}
+  state.overlays = {}
+  state.progress = {}
+  state.settings = { ...DEFAULT_SETTINGS }
+  for (const key of Object.values(STORAGE)) {
+    try {
+      localStorage.removeItem(key)
+    }
+    catch { /* niente da fare */ }
+  }
+}
+
+export function useMemora() {
+  ensureLoaded()
+  return {
+    state,
+    decks,
+    getDeck,
+    createDeck,
+    updateDeckMeta,
+    deleteDeck,
+    resetDeckChanges,
+    addCards,
+    updateCard,
+    deleteCard,
+    exportDeck,
+    progressOf,
+    review,
+    resetProgress: dropProgress,
+    deckStats,
+    isHard,
+    updateSettings,
+    exportBackup,
+    importBackup,
+    clearAll,
+  }
+}

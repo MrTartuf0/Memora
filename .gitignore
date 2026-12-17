@@ -1,0 +1,27 @@
+# Nuxt
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# dipendenze
+node_modules
+
+# log
+logs
+*.log
+
+# varie
+.DS_Store
+.fleet
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# file locali
+.env
+.env.*
+!.env.example
+.netlify

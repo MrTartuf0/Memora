@@ -1,0 +1,29 @@
+{
+  "name": "memora",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Flashcard personali: app web (Nuxt, PWA) + server MCP per far creare i mazzi a un LLM.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "mcp": "node mcp/server.mjs",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.2",
+    "zod": "^4.6.7"
+  }
+}
