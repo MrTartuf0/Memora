@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Box, CardData, CardState, DeckColor } from '~/utils/types'
+import type { Box, CardData, CardEditorPatch, CardState, DeckColor } from '~/utils/types'
 import { DECK_COLORS, DECK_COLOR_LABELS } from '~/utils/types'
 
 const route = useRoute()
@@ -43,6 +43,7 @@ const toStudy = computed(() => stats.value.due + Math.min(stats.value.new, store
 // ---- esame ----
 const examIso = computed(() => store.state.settings.exams[deckId.value])
 const examDate = computed(() => (examIso.value ? new Date(examIso.value) : null))
+const examAhead = computed(() => !!store.deadlineOf(deckId.value, now.value))
 
 // ---- indice delle carte ----
 const box = ref<Box | null>(null)
@@ -73,13 +74,13 @@ function openEditor(card: CardData | null) {
   editorOpen.value = true
 }
 
-function onSave(patch: { front: string, back: string, tags: string[], source: string, note: string }) {
+function onSave(patch: CardEditorPatch) {
   if (editing.value) {
     store.updateCard(deckId.value, editing.value.id, patch)
     show('Carta salvata')
   }
   else {
-    store.addCards(deckId.value, [patch])
+    store.addCards(deckId.value, [{ ...patch, image: patch.image ?? undefined }])
     show('Carta aggiunta in fondo al mazzo')
   }
   editorOpen.value = false
@@ -113,16 +114,21 @@ function saveMeta() {
 }
 
 // ---- esporta ----
-function exportFile() {
-  const data = store.exportDeck(deckId.value)
-  if (!data) return
-  downloadJson(`${data.id}.json`, data)
+// le immagini salvate sul telefono finiscono dentro il file esportato; nella copia restano fuori (sarebbe enorme)
+async function exportFile() {
+  const r = await store.exportDeck(deckId.value, { images: 'embed' })
+  if (!r) return
+  downloadJson(`${r.data.id}.json`, r.data)
+  if (r.omitted) show(`${r.omitted} ${r.omitted === 1 ? 'immagine non trovata' : 'immagini non trovate'} su questo dispositivo`)
 }
 async function copyJson() {
-  const data = store.exportDeck(deckId.value)
-  if (!data) return
-  const ok = await copyText(`${JSON.stringify(data, null, 2)}\n`)
-  show(ok ? 'JSON del mazzo copiato' : 'Non riesco a copiare: usa Esporta JSON')
+  const r = await store.exportDeck(deckId.value, { images: 'omit' })
+  if (!r) return
+  const ok = await copyText(`${JSON.stringify(r.data, null, 2)}\n`)
+  if (!ok) show('Non riesco a copiare: usa Esporta JSON')
+  else if (r.omitted === 1) show('JSON copiato senza l\'immagine del telefono: per includerla usa Esporta JSON')
+  else if (r.omitted) show(`JSON copiato senza le ${r.omitted} immagini del telefono: per includerle usa Esporta JSON`)
+  else show('JSON del mazzo copiato')
 }
 
 // ---- azioni distruttive ----
@@ -183,6 +189,7 @@ function removeDeck() {
         <p class="box-legend">
           Ogni volta che sai una carta passa allo scomparto dopo; se la sbagli torna nel primo.
           Quelle col bordo rosso sono da ripassare adesso. Tocca uno scomparto per vederne le carte.
+          <template v-if="examAhead">Con la data dell'esame fissata, ogni carta torna prima dell'esame.</template>
         </p>
       </section>
 
@@ -245,6 +252,7 @@ function removeDeck() {
               <span class="index-num">{{ numberOf.get(card.id) }}</span>
               <span class="index-front">{{ plainText(card.front) }}</span>
               <span class="index-mark" :data-kind="markOf(card).kind">
+                <Icon v-if="card.image" name="image" class="index-image" />
                 <Icon v-if="card.note" name="note" class="index-note" />
                 {{ markOf(card).text }}<template v-if="!card.back.trim()">, senza risposta</template>
               </span>
@@ -443,6 +451,7 @@ a.mode:active { transform: translateY(1px); }
 .index-mark[data-kind='due'] { color: var(--pen-red); }
 .index-mark[data-kind='box'] { color: var(--pen); }
 .index-note { width: 15px; height: 15px; color: #b38d00; }
+.index-image { width: 15px; height: 15px; color: var(--pen); }
 .index-empty { padding: 16px; color: var(--ink-faint); }
 
 .origin { margin: 14px 0; }

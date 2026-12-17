@@ -13,13 +13,27 @@ export function emptyProgress(now: number): Progress {
 }
 
 /**
+ * Con la data dell'esame nessuna carta viene rimandata a dopo l'esame:
+ * il prossimo ripasso arriva al massimo a metà del tempo che manca,
+ * così ogni carta passa ancora qualche volta prima dell'esame (anche la mattina stessa).
+ * Nell'ultima mezz'ora prima dell'esame non cambia più niente.
+ */
+export function capToDeadline(due: number, now: number, deadline?: number | null): number {
+  if (!deadline) return due
+  const left = deadline - now
+  if (left <= 40 * MINUTE) return due
+  return Math.min(due, now + Math.max(left / 2, 20 * MINUTE))
+}
+
+/**
  * Calcola il nuovo stato di una carta dopo una risposta.
  * - Di nuovo: torna tra 1 minuto (e nella sessione dopo poche carte)
  * - Difficile: 10 minuti se è in apprendimento, altrimenti intervallo ×1,2
  * - Bene: 1 giorno la prima volta, poi intervallo × facilità
  * - Facile: 3 giorni la prima volta, poi intervallo × facilità × 1,3
+ * Con deadline (la data dell'esame) il ritorno non va oltre capToDeadline.
  */
-export function schedule(prev: Progress | undefined, grade: Grade, now = Date.now()): Progress {
+export function schedule(prev: Progress | undefined, grade: Grade, now = Date.now(), deadline?: number | null): Progress {
   const p: Progress = { ...(prev ?? emptyProgress(now)) }
   const learning = p.interval < 1
   p.seen += 1
@@ -57,16 +71,17 @@ export function schedule(prev: Progress | undefined, grade: Grade, now = Date.no
       p.due = now + p.interval * DAY
       break
   }
+  p.due = capToDeadline(p.due, now, deadline)
   return p
 }
 
 /** Fra quanto tornerebbe la carta per ogni risposta (per i suggerimenti sotto i pulsanti). */
-export function previewIntervals(prev: Progress | undefined, now = Date.now()): Record<Grade, number> {
+export function previewIntervals(prev: Progress | undefined, now = Date.now(), deadline?: number | null): Record<Grade, number> {
   return {
-    1: schedule(prev, 1, now).due - now,
-    2: schedule(prev, 2, now).due - now,
-    3: schedule(prev, 3, now).due - now,
-    4: schedule(prev, 4, now).due - now,
+    1: schedule(prev, 1, now, deadline).due - now,
+    2: schedule(prev, 2, now, deadline).due - now,
+    3: schedule(prev, 3, now, deadline).due - now,
+    4: schedule(prev, 4, now, deadline).due - now,
   }
 }
 

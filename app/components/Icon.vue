@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ name: 'back' | 'close' | 'settings' | 'plus' | 'import' | 'export' | 'edit' | 'copy' | 'voice' | 'note' }>()
+const props = defineProps<{ name: 'back' | 'close' | 'settings' | 'plus' | 'import' | 'export' | 'edit' | 'copy' | 'voice' | 'note' | 'image' | 'sheet' | 'play' | 'pause' | 'stop' }>()
 
 const PATHS: Record<string, string> = {
   back: '<path d="M15 18l-6-6 6-6"/>',
@@ -12,6 +12,11 @@ const PATHS: Record<string, string> = {
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h8"/>',
   voice: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>',
   note: '<path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/>',
+  image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5l-4.5-4.5-8.5 8"/>',
+  sheet: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7.5h8M8 11h5"/><path d="M4 13.5h16V19a2 2 0 01-2 2H6a2 2 0 01-2-2z" fill="currentColor" stroke="none" opacity=".4"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+  pause: '<path d="M9 5.5v13M15 5.5v13"/>',
+  stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor"/>',
 }
 
 const svg = computed(() => PATHS[props.name] ?? '')

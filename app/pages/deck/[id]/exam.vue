@@ -3,6 +3,7 @@ import type { CardData } from '~/utils/types'
 
 const route = useRoute()
 const store = useMemora()
+const { show } = useToast()
 
 const deckId = computed(() => String(route.params.id))
 const deck = computed(() => store.getDeck(deckId.value))
@@ -53,7 +54,56 @@ function stopTimer() {
 onBeforeUnmount(stopTimer)
 const clock = computed(() => `${Math.floor(elapsed.value / 60)}:${String(elapsed.value % 60).padStart(2, '0')}`)
 
+// ---- registrazione: rispondi a voce, poi ti riascolti ----
+const { supported: canRecord, recording, seconds: recSeconds, start: startRec, stop: stopRec } = useRecorder()
+interface Take { url: string, seconds: number }
+const takes = reactive<Record<string, Take>>({})
+const audio = ref<HTMLAudioElement | null>(null)
+const playing = ref<string | null>(null)
+
+function dropTakes() {
+  audio.value?.pause()
+  for (const id of Object.keys(takes)) {
+    URL.revokeObjectURL(takes[id]!.url)
+    delete takes[id]
+  }
+}
+onBeforeUnmount(dropTakes)
+
+async function saveTake() {
+  const card = current.value
+  const take = await stopRec()
+  if (!take || !card) return
+  if (takes[card.id]) URL.revokeObjectURL(takes[card.id]!.url)
+  takes[card.id] = { url: URL.createObjectURL(take.blob), seconds: take.seconds }
+}
+
+async function toggleRec() {
+  if (recording.value) {
+    await saveTake()
+    return
+  }
+  audio.value?.pause()
+  const error = await startRec()
+  if (error === 'denied') show('Per registrarti serve il permesso del microfono: lo concedi dalle impostazioni del browser')
+  else if (error) show('Non trovo un microfono da usare')
+}
+
+function play(id: string) {
+  const a = audio.value
+  const take = takes[id]
+  if (!a || !take) return
+  if (playing.value === id && !a.paused) {
+    a.pause()
+    return
+  }
+  a.src = take.url
+  a.currentTime = 0
+  a.play().then(() => { playing.value = id }).catch(() => show('Non riesco a riprodurre la registrazione'))
+}
+
 function start() {
+  dropTakes()
   picked.value = shuffle(pool.value).slice(0, count.value).map(c => c.id)
   for (const k of Object.keys(verdicts)) delete verdicts[k]
   index.value = 0
@@ -62,9 +112,11 @@ function start() {
   startTimer()
 }
 
-function reveal() {
-  revealed.value = true
+async function reveal() {
+  if (revealed.value) return
   stopTimer()
+  if (recording.value) await saveTake()
+  revealed.value = true
 }
 
 const VERDICTS: { value: Verdict, label: string }[] = [
@@ -78,6 +130,7 @@ function judge(v: Verdict) {
   const card = current.value
   if (!card) return
   verdicts[card.id] = v
+  audio.value?.pause()
   store.review(deckId.value, card.id, v)
   if (index.value + 1 < picked.value.length) {
     index.value++
@@ -133,6 +186,7 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
       <p class="lead">
         Pesco delle carte a caso da <strong>{{ deck.title }}</strong><template v-if="tag"> (solo {{ tag }})</template>.
         Rispondi ad alta voce prima di girarle, poi giudica tu come è andata.
+        <template v-if="canRecord">Se vuoi, registrati: dopo ti riascolti e confronti con la risposta.</template>
       </p>
 
       <div class="deal" aria-hidden="true" :style="{ '--deck': `var(--deck-${deck.color})` }">
@@ -169,10 +223,29 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
       </section>
       <footer class="study-actions">
         <template v-if="!revealed">
-          <p class="clock" aria-live="off">Stai rispondendo da {{ clock }}</p>
+          <div class="answer-row">
+            <button
+              v-if="canRecord"
+              type="button"
+              class="btn rec-btn"
+              :class="{ on: recording }"
+              :aria-pressed="recording"
+              @click="toggleRec"
+            >
+              <span class="rec-dot" aria-hidden="true" />
+              <template v-if="recording">Ferma {{ formatClock(recSeconds) }}</template>
+              <template v-else>{{ takes[current.id] ? 'Registra di nuovo' : 'Registra la risposta' }}</template>
+            </button>
+            <p class="clock" aria-live="off">Stai rispondendo da {{ clock }}</p>
+          </div>
           <button type="button" class="btn btn-primary btn-big btn-block" @click="reveal">Gira la carta</button>
         </template>
-        <div v-else class="verdicts" role="group" aria-label="Com'è andata?">
+        <button v-if="revealed && takes[current.id]" type="button" class="btn btn-block take-btn" @click="play(current.id)">
+          <Icon :name="playing === current.id ? 'pause' : 'play'" />
+          {{ playing === current.id ? 'Pausa' : 'Riascoltati' }}
+          <span class="take-len">{{ formatClock(takes[current.id]!.seconds) }}</span>
+        </button>
+        <div v-if="revealed" class="verdicts" role="group" aria-label="Com'è andata?">
           <button
             v-for="v in VERDICTS"
             :key="v.value"
@@ -197,7 +270,19 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
         <li v-for="r in results" :key="r.card.id" class="result paper">
           <span class="result-num">n. {{ numberOf(r.card) }}</span>
           <span class="result-q">{{ plainText(r.card.front) }}</span>
-          <span class="stamp" :data-verdict="r.verdict">{{ STAMP[r.verdict] }}</span>
+          <span class="result-foot">
+            <button
+              v-if="takes[r.card.id]"
+              type="button"
+              class="take-mini"
+              :aria-label="`Riascolta la risposta alla domanda ${numberOf(r.card)}`"
+              @click="play(r.card.id)"
+            >
+              <Icon :name="playing === r.card.id ? 'pause' : 'play'" />
+              {{ formatClock(takes[r.card.id]!.seconds) }}
+            </button>
+            <span class="stamp" :data-verdict="r.verdict">{{ STAMP[r.verdict] }}</span>
+          </span>
         </li>
       </ol>
       <div class="end-actions">
@@ -212,6 +297,7 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
         <NuxtLink class="btn btn-block" :to="backTo">Torna allo schedario</NuxtLink>
       </div>
     </section>
+    <audio ref="audio" preload="none" @ended="playing = null" @pause="playing = null" />
   </main>
 </template>
 
@@ -258,6 +344,38 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
 
 .study-bar { margin-bottom: 4px; }
 .clock { margin: 0 0 10px; text-align: center; color: var(--desk-ink-soft); font-variant-numeric: tabular-nums; }
+.answer-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.answer-row .clock { margin: 0; }
+.answer-row:has(.rec-btn) .clock { flex: 1; text-align: right; }
+
+/* il registratore: un tasto con la lucina rossa che lampeggia mentre registra */
+.rec-btn { min-height: 44px; padding: 6px 14px; gap: 8px; font-variant-numeric: tabular-nums; }
+.rec-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--pen-red); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pen-red) 30%, transparent); }
+.rec-btn.on .rec-dot { animation: rec-blink 1s steps(2, start) infinite; }
+@keyframes rec-blink { to { opacity: 0.25; } }
+.take-btn { margin-bottom: 10px; gap: 8px; }
+.take-len { color: var(--ink-faint); font-weight: 600; font-variant-numeric: tabular-nums; }
+.result-foot { grid-column: 2; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.result-foot .stamp { margin-top: 8px; }
+.take-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--paper-edge);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-weight: 650;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.take-mini svg { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .rec-btn.on .rec-dot { animation: none; }
+}
 .verdicts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
 .results { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }

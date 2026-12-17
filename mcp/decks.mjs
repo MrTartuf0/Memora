@@ -2,6 +2,7 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import { createImageStore, DATA_SRC, decodeDataUrl, isRepoSrc, isWebSrc } from './images.mjs'
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,79}$/
 export const DECK_COLORS = ['yellow', 'pink', 'blue', 'green', 'orange', 'lilac', 'white']
@@ -42,6 +43,24 @@ export function normalizeText(text) {
     .trim()
 }
 
+const CARD_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
+
+/** Immagine di una carta come la scrive l'LLM: oggetto { src, caption, side } o solo l'indirizzo. */
+export function cleanImageInput(image) {
+  if (image === undefined || image === null) return image
+  const obj = typeof image === 'string' ? { src: image } : image
+  if (!obj || typeof obj !== 'object') throw new Error('Immagine non valida.')
+  const src = String(obj.src ?? '').trim()
+  if (!isRepoSrc(src) && !isWebSrc(src) && !DATA_SRC.test(src)) {
+    throw new Error(`Immagine non valida: "${src.slice(0, 60)}". Usa un percorso /images/... della repo o un indirizzo https://; per un file o uno schema SVG usa attach_image.`)
+  }
+  const out = { src }
+  const caption = typeof obj.caption === 'string' ? obj.caption.trim() : ''
+  if (caption) out.caption = caption.slice(0, 200)
+  if (obj.side === 'front') out.side = 'front'
+  return out
+}
+
 function cleanCard(input, id) {
   const front = typeof input.front === 'string' ? input.front.trim() : ''
   if (!front) throw new Error('Ogni carta deve avere una domanda (front) non vuota.')
@@ -50,11 +69,35 @@ function cleanCard(input, id) {
   if (tags.length) card.tags = tags
   if (typeof input.source === 'string' && input.source.trim()) card.source = input.source.trim()
   if (typeof input.note === 'string' && input.note.trim()) card.note = input.note.trim()
+  const image = cleanImageInput(input.image)
+  if (image) card.image = image
   return card
 }
 
-export function createDeckStore(dir) {
+export function createDeckStore(dir, opts = {}) {
   const decksDir = path.resolve(dir)
+  const images = createImageStore(opts.imagesDir ?? path.join(decksDir, '..', 'public', 'images'))
+
+  /** Le immagini incorporate (data:) diventano file; i percorsi della repo devono esistere. */
+  async function settleImage(deckId, card) {
+    const src = card.image?.src
+    if (!src) return
+    if (src.startsWith('data:')) {
+      const { buf, ext } = decodeDataUrl(src)
+      card.image.src = await images.save(deckId, card.id, buf, ext)
+    }
+    else if (isRepoSrc(src) && !(await images.exists(src))) {
+      throw new Error(`L'immagine ${src} non esiste in ${images.imagesDir}. Per aggiungerne una usa attach_image.`)
+    }
+  }
+
+  /** Cancella i file di immagini che nessuna carta del mazzo usa più. */
+  async function dropUnused(deck, srcs) {
+    const used = new Set(deck.cards.map(c => c.image?.src).filter(Boolean))
+    for (const src of srcs) {
+      if (src && isRepoSrc(src) && src.startsWith(`/images/${deck.id}/`) && !used.has(src)) await images.remove(src)
+    }
+  }
 
   function fileOf(id) {
     if (typeof id !== 'string' || !ID_RE.test(id)) {
@@ -121,6 +164,7 @@ export function createDeckStore(dir) {
           cards: deck.cards.length,
           withoutAnswer: deck.cards.filter(c => !String(c.back ?? '').trim()).length,
           withNote: deck.cards.filter(c => String(c.note ?? '').trim()).length,
+          withImage: deck.cards.filter(c => c.image?.src).length,
           tags,
         })
       }
@@ -150,7 +194,9 @@ export function createDeckStore(dir) {
         continue
       }
       seen.add(key)
-      deck.cards.push(cleanCard(c, newCardId()))
+      const card = cleanCard(c, newCardId())
+      await settleImage(deckId, card)
+      deck.cards.push(card)
     }
     await write(deck)
     return { deck, skipped }
@@ -169,6 +215,7 @@ export function createDeckStore(dir) {
       }
       seen.add(key)
       const card = cleanCard(c, newCardId())
+      await settleImage(id, card)
       deck.cards.push(card)
       added.push(card)
     }
@@ -198,17 +245,109 @@ export function createDeckStore(dir) {
       if (String(patch.note).trim()) card.note = String(patch.note).trim()
       else delete card.note
     }
+    const old = card.image?.src
+    if (patch.image === null) delete card.image
+    else if (patch.image !== undefined) {
+      card.image = cleanImageInput(patch.image)
+      await settleImage(id, card)
+    }
     await write(deck)
+    if (old && old !== card.image?.src) await dropUnused(deck, [old])
     return card
+  }
+
+  /** Attacca un'immagine (file, URL o SVG) a una carta: il file va in public/images/<mazzo>/. */
+  async function attachImage(id, cardId, source, { caption, side } = {}) {
+    const deck = await read(id)
+    const card = deck.cards.find(c => c.id === cardId)
+    if (!card) throw new Error(`Nel mazzo "${id}" non c'è una carta con id "${cardId}". Usa get_deck per vedere gli id.`)
+    const { buf, ext } = await images.load(source)
+    const old = card.image?.src
+    const src = await images.save(id, card.id, buf, ext)
+    card.image = { src }
+    const cap = typeof caption === 'string' ? caption.trim() : ''
+    if (cap) card.image.caption = cap.slice(0, 200)
+    if (side === 'front') card.image.side = 'front'
+    await write(deck)
+    if (old && old !== src) await dropUnused(deck, [old])
+    return { card, bytes: buf.length, format: ext }
+  }
+
+  /**
+   * Porta nella repo un mazzo esportato dall'app (Esporta JSON), con le immagini incluse nel file.
+   * Le immagini del telefono non incluse (local:) non si possono recuperare e vengono saltate.
+   */
+  async function importFile(filePath, { id, replace = false } = {}) {
+    if (!path.isAbsolute(filePath)) throw new Error('file_path deve essere un percorso assoluto.')
+    const stat = await fs.stat(filePath).catch(() => null)
+    if (!stat?.isFile()) throw new Error(`Non trovo il file ${filePath}.`)
+    if (stat.size > 80 * 1024 * 1024) throw new Error('File troppo grande (massimo 80 MB).')
+    let data
+    try {
+      data = JSON.parse(await fs.readFile(filePath, 'utf8'))
+    }
+    catch {
+      throw new Error('Il file non è un JSON valido.')
+    }
+    if (data?.app === 'memora') throw new Error('Questo è un backup dell\'app, non un mazzo: dall\'app usa "Esporta JSON" nella pagina del mazzo.')
+    const list = Array.isArray(data) ? data : Array.isArray(data?.cards) ? data.cards : null
+    if (!list) throw new Error('Nel file non trovo un elenco di carte (cards).')
+    const title = String(data.title ?? '').trim()
+    const deckId = String(id ?? data.id ?? slugify(title)).trim()
+    fileOf(deckId)
+    const exists = (await ids()).includes(deckId)
+    if (exists && !replace) throw new Error(`Esiste già il mazzo "${deckId}". Passa replace: true per sostituirlo, oppure un altro deck_id.`)
+    const previous = exists ? await read(deckId) : null
+
+    const deck = {
+      id: deckId,
+      title: title || previous?.title || deckId,
+      description: typeof data.description === 'string' ? data.description.trim() || undefined : previous?.description,
+      color: DECK_COLORS.includes(data.color) ? data.color : previous?.color,
+      cards: [],
+    }
+    const taken = new Set()
+    let images_ = 0
+    let skippedImages = 0
+    let skippedCards = 0
+    for (const raw of list) {
+      if (!raw || typeof raw !== 'object' || !String(raw.front ?? '').trim()) {
+        skippedCards++
+        continue
+      }
+      const wanted = typeof raw.id === 'string' && CARD_ID_RE.test(raw.id) && !taken.has(raw.id) ? raw.id : newCardId()
+      taken.add(wanted)
+      const { image, ...rest } = raw
+      const card = cleanCard(rest, wanted)
+      if (image?.src) {
+        try {
+          card.image = cleanImageInput(image)
+          await settleImage(deckId, card)
+          images_++
+        }
+        catch {
+          delete card.image
+          skippedImages++
+        }
+      }
+      deck.cards.push(card)
+    }
+    await write(deck)
+    if (previous) await dropUnused(deck, previous.cards.map(c => c.image?.src))
+    return { deck, images: images_, skippedImages, skippedCards, replaced: !!previous }
   }
 
   async function deleteCards(id, cardIds) {
     const deck = await read(id)
     const wanted = new Set(cardIds)
-    const deleted = deck.cards.filter(c => wanted.has(c.id)).map(c => c.id)
+    const gone = deck.cards.filter(c => wanted.has(c.id))
+    const deleted = gone.map(c => c.id)
     const missing = cardIds.filter(x => !deleted.includes(x))
     deck.cards = deck.cards.filter(c => !wanted.has(c.id))
-    if (deleted.length) await write(deck)
+    if (deleted.length) {
+      await write(deck)
+      await dropUnused(deck, gone.map(c => c.image?.src))
+    }
     return { deleted, missing, total: deck.cards.length }
   }
 
@@ -226,5 +365,5 @@ export function createDeckStore(dir) {
     return write(deck)
   }
 
-  return { decksDir, ids, list, read, create, addCards, updateCard, deleteCards, updateDeck }
+  return { decksDir, imagesDir: images.imagesDir, ids, list, read, create, addCards, updateCard, deleteCards, updateDeck, attachImage, importFile }
 }

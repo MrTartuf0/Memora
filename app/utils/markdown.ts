@@ -3,7 +3,8 @@
  * poi si applicano solo poche regole note. Nessun HTML del mazzo arriva mai alla pagina.
  *
  * Supporta: paragrafi, a capo, elenchi puntati e numerati, **grassetto** (reso come evidenziato),
- * *corsivo*, `codice`, blocchi ```codice```, # titoletti, [link](https://...).
+ * *corsivo*, `codice`, blocchi ```codice```, # titoletti, [link](https://...),
+ * ![immagini](https://... oppure /images/...).
  */
 
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }
@@ -12,13 +13,23 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, c => ESCAPES[c]!)
 }
 
+// immagini e link diventano segnaposto finché non sono applicate le altre regole,
+// così grassetto e corsivo non toccano mai gli indirizzi
+const SLOT = (n: number) => `\u0000${n}\u0000`
+
 function formatEscaped(t: string): string {
+  const slots: string[] = []
+  const keep = (html: string) => SLOT(slots.push(html) - 1)
   return t
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/!\[([^\]]*)\]\(((?:https:\/\/|\/images\/)[^\s)]+)\)/g, (m, alt: string, src: string) =>
+      src.split('/').includes('..') ? m : keep(`<img class="md-img" src="${src}" alt="${alt}" loading="lazy">`))
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label: string, href: string) =>
+      keep(`<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`))
     .replace(/\*\*(?!\s)([^*]+?)\*\*/g, '<mark>$1</mark>')
     .replace(/(^|[^\w])__(?!\s)([^_]+?)__(?!\w)/g, '$1<mark>$2</mark>')
     .replace(/(^|[^*\w])\*(?![\s*])([^*\n]+?)\*(?![*\w])/g, '$1<em>$2</em>')
     .replace(/(^|[^_\w])_(?![\s_])([^_\n]+?)_(?![_\w])/g, '$1<em>$2</em>')
+    .replace(/\u0000(\d+)\u0000/g, (_m, n: string) => slots[Number(n)] ?? '')
 }
 
 export function renderInline(text: string): string {
@@ -112,6 +123,7 @@ export function plainText(src: string | undefined | null): string {
     .replace(/(^|[^*\w])\*([^*\n]+)\*/g, '$1$2')
     .replace(/^\s*(?:#{1,6}|>)\s+/gm, '')
     .replace(/^\s*(?:[-*+•]|\d+[.)])\s+/gm, '')
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/\s+/g, ' ')
     .trim()

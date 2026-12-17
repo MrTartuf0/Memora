@@ -3,7 +3,7 @@
   "title": "Lab. Gestione dell'Emergenza",
   "description": "Le 66 domande dell'orale con le risposte riviste sulle dispense del corso (UniPG).",
   "color": "orange",
-  "updatedAt": "2026-12-17T16:00:00.000Z",
+  "updatedAt": "2026-12-17T17:00:00.000Z",
   "cards": [
     {
       "id": "q01",
@@ -30,7 +30,10 @@
       "tags": [
         "emergenza"
       ],
-      "source": "Slide della lezione generale"
+      "source": "Slide della lezione generale",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q03.webp"
+      }
     },
     {
       "id": "q04",
@@ -39,7 +42,10 @@
       "tags": [
         "emergenza"
       ],
-      "source": "Slide della lezione generale"
+      "source": "Slide della lezione generale",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q04.webp"
+      }
     },
     {
       "id": "q05",
@@ -57,7 +63,10 @@
       "tags": [
         "risk-management"
       ],
-      "source": "Dispensa 1 (ISO 31000/31010)"
+      "source": "Dispensa 1 (ISO 31000/31010)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q06.webp"
+      }
     },
     {
       "id": "q07",
@@ -76,7 +85,10 @@
         "risk-management"
       ],
       "source": "Dispensa 1 (ISO 31000/31010)",
-      "note": "Il treatment NON fa parte dell'assessment!"
+      "note": "Il treatment NON fa parte dell'assessment!",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q08.webp"
+      }
     },
     {
       "id": "q09",
@@ -85,7 +97,10 @@
       "tags": [
         "risk-management"
       ],
-      "source": "Dispensa 1 (ISO 31000/31010)"
+      "source": "Dispensa 1 (ISO 31000/31010)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q09.webp"
+      }
     },
     {
       "id": "q10",
@@ -94,7 +109,10 @@
       "tags": [
         "risk-management"
       ],
-      "source": "Dispensa 1 (ISO 31000/31010)"
+      "source": "Dispensa 1 (ISO 31000/31010)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q10.webp"
+      }
     },
     {
       "id": "q11",
@@ -103,7 +121,10 @@
       "tags": [
         "risk-management"
       ],
-      "source": "Dispensa 1 (ISO 31000/31010)"
+      "source": "Dispensa 1 (ISO 31000/31010)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q11.webp"
+      }
     },
     {
       "id": "q12",
@@ -112,7 +133,10 @@
       "tags": [
         "risk-management"
       ],
-      "source": "Dispensa 1 (ISO 31000/31010)"
+      "source": "Dispensa 1 (ISO 31000/31010)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q12.webp"
+      }
     },
     {
       "id": "q13",
@@ -122,7 +146,10 @@
         "risk-management"
       ],
       "source": "Dispensa 1 (ISO 31000/31010)",
-      "note": "likelihood = a parole\nprobability = numero tra 0 e 1"
+      "note": "likelihood = a parole\nprobability = numero tra 0 e 1",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q13.webp"
+      }
     },
     {
       "id": "q14",
@@ -158,7 +185,10 @@
       "tags": [
         "iso-27000"
       ],
-      "source": "Dispensa 2 (ISMS)"
+      "source": "Dispensa 2 (ISMS)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q17.webp"
+      }
     },
     {
       "id": "q18",
@@ -176,7 +206,10 @@
       "tags": [
         "piani"
       ],
-      "source": "Dispensa 3 (Risk Management Plan)"
+      "source": "Dispensa 3 (Risk Management Plan)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q19.webp"
+      }
     },
     {
       "id": "q20",
@@ -185,7 +218,10 @@
       "tags": [
         "piani"
       ],
-      "source": "Dispensa 4 (Disaster Recovery)"
+      "source": "Dispensa 4 (Disaster Recovery)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q20.webp"
+      }
     },
     {
       "id": "q21",
@@ -195,7 +231,10 @@
         "piani"
       ],
       "source": "Dispensa 4 (Disaster Recovery)",
-      "note": "Nella dispensa sono solo due: a caldo e a freddo"
+      "note": "Nella dispensa sono solo due: a caldo e a freddo",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q21.webp"
+      }
     },
     {
       "id": "q22",
@@ -204,7 +243,10 @@
       "tags": [
         "minacce"
       ],
-      "source": "Dispensa 5 (Vulnerability Assessment)"
+      "source": "Dispensa 5 (Vulnerability Assessment)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q22.webp"
+      }
     },
     {
       "id": "q23",
@@ -241,7 +283,10 @@
         "minacce"
       ],
       "source": "Dispensa 5 (Vulnerability Assessment)",
-      "note": "studio → armo → consegno → sfrutto → mi installo → comando → colpisco"
+      "note": "studio → armo → consegno → sfrutto → mi installo → comando → colpisco",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q26.webp"
+      }
     },
     {
       "id": "q27",
@@ -286,7 +331,10 @@
       "tags": [
         "forensic"
       ],
-      "source": "Dispensa 6 (Digital Forensic)"
+      "source": "Dispensa 6 (Digital Forensic)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q31.webp"
+      }
     },
     {
       "id": "q32",
@@ -305,7 +353,10 @@
         "forensic"
       ],
       "source": "Dispensa 6 (Digital Forensic)",
-      "note": "P A S V G\nPer Avere Successo Verifica e Giustifica"
+      "note": "P A S V G\nPer Avere Successo Verifica e Giustifica",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q33.webp"
+      }
     },
     {
       "id": "q34",
@@ -315,7 +366,10 @@
         "forensic"
       ],
       "source": "Dispensa 6 (Digital Forensic)",
-      "note": "DEFR = primo sul posto\nDES = specialista, anche in laboratorio"
+      "note": "DEFR = primo sul posto\nDES = specialista, anche in laboratorio",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q34.webp"
+      }
     },
     {
       "id": "q35",
@@ -324,7 +378,10 @@
       "tags": [
         "forensic"
       ],
-      "source": "Dispensa 6 (Digital Forensic)"
+      "source": "Dispensa 6 (Digital Forensic)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q35.webp"
+      }
     },
     {
       "id": "q36",
@@ -369,7 +426,10 @@
       "tags": [
         "windows"
       ],
-      "source": "Dispensa 6 (Digital Forensic)"
+      "source": "Dispensa 6 (Digital Forensic)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q40.webp"
+      }
     },
     {
       "id": "q41",
@@ -387,7 +447,10 @@
       "tags": [
         "windows"
       ],
-      "source": "Dispensa 6 (Digital Forensic)"
+      "source": "Dispensa 6 (Digital Forensic)",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q42.webp"
+      }
     },
     {
       "id": "q43",
@@ -397,7 +460,10 @@
         "windows"
       ],
       "source": "Dispensa 6 (Digital Forensic)",
-      "note": "Shim = compatibilità, non esecuzione"
+      "note": "Shim = compatibilità, non esecuzione",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q43.webp"
+      }
     },
     {
       "id": "q44",
@@ -416,7 +482,10 @@
         "windows"
       ],
       "source": "Dispensa 6 (Digital Forensic)",
-      "note": "Prefetch = prova che è stato ESEGUITO"
+      "note": "Prefetch = prova che è stato ESEGUITO",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q45.webp"
+      }
     },
     {
       "id": "q46",
@@ -444,7 +513,10 @@
         "windows"
       ],
       "source": "Dispensa 6 (Digital Forensic)",
-      "note": "Amcache: il file c'era, ma non prova che sia stato eseguito"
+      "note": "Amcache: il file c'era, ma non prova che sia stato eseguito",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q48.webp"
+      }
     },
     {
       "id": "q49",
@@ -499,7 +571,10 @@
       "tags": [
         "malware"
       ],
-      "source": "Laboratori"
+      "source": "Laboratori",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q54.webp"
+      }
     },
     {
       "id": "q55",
@@ -518,7 +593,10 @@
         "malware"
       ],
       "source": "Dispensa 6 (Digital Forensic), Laboratori",
-      "note": "hollowing = nascondersi, non restare dopo il riavvio"
+      "note": "hollowing = nascondersi, non restare dopo il riavvio",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q56.webp"
+      }
     },
     {
       "id": "q57",
@@ -546,7 +624,10 @@
         "strumenti"
       ],
       "source": "Laboratori",
-      "note": "Esporta oggetti ≠ Segui flusso"
+      "note": "Esporta oggetti ≠ Segui flusso",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q59.webp"
+      }
     },
     {
       "id": "q60",
@@ -555,7 +636,10 @@
       "tags": [
         "malware"
       ],
-      "source": "Dispensa 6 (Digital Forensic), Laboratori"
+      "source": "Dispensa 6 (Digital Forensic), Laboratori",
+      "image": {
+        "src": "/images/lab-gestione-emergenza/q60.webp"
+      }
     },
     {
       "id": "q61",

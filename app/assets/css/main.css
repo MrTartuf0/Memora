@@ -49,6 +49,14 @@
   --marker: rgba(255, 226, 74, 0.78);
   --marker-solid: #ffe24a;
 
+  /* foglio rosso: le parole chiave sono scritte con un rosso che sotto il foglio sparisce */
+  --sheet: rgb(224, 0, 0);
+  --sheet-ink: #ff0a32;
+
+  /* stampe fissate sulle carte */
+  --print: #ffffff;
+  --tape: rgba(250, 245, 226, 0.66);
+
   /* post-it */
   --postit-yellow: #fff07e;
   --postit-pink: #ffc2d6;
@@ -115,6 +123,10 @@
   --pen-red: #c22f3d;
   --marker: rgba(246, 206, 52, 0.75);
   --marker-solid: #f2cc34;
+
+  --sheet-ink: #f20a32;
+  --print: #f6ecd6;
+  --tape: rgba(240, 228, 196, 0.6);
 
   --postit-yellow: #f4de7a;
   --postit-pink: #eeb9c4;
@@ -613,3 +625,5 @@ a { color: inherit; }
   .flip-enter-from, .flip-leave-to, .next-enter-from, .next-leave-to, .drop-enter-from { transform: none; opacity: 0; }
   .btn, .btn:active, .grade, .grade:active { transition: none; transform: none; }
 }
+
+.md img.md-img { display: block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 2px; }

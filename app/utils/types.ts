@@ -10,6 +10,36 @@ export interface CardData {
   source?: string
   /** Post-it attaccato alla carta: un trucco per ricordare, scritto a mano */
   note?: string
+  /** Immagine fissata sulla carta: uno schema, una foto, uno screenshot di una slide */
+  image?: CardImage
+}
+
+/** Immagine di una carta. Sulla carta appare come una stampa fissata con lo scotch. */
+export interface CardImage {
+  /**
+   * Da dove arriva:
+   * - local:<id> = salvata su questo dispositivo (IndexedDB)
+   * - /images/... = file nella cartella public/images della repo
+   * - https://... = sul web
+   */
+  src: string
+  /** Didascalia scritta a mano sotto la stampa */
+  caption?: string
+  /** back = sul retro con la risposta (predefinito); front = sul fronte, come indizio */
+  side?: 'front' | 'back'
+}
+
+/** Modifica a una carta. "" e null tolgono un campo (servono a togliere anche quelli dei mazzi della repo). */
+export type CardPatch = Partial<Omit<CardData, 'id' | 'image'>> & { image?: CardImage | null }
+
+/** Quello che l'editor di una carta restituisce quando salvi */
+export interface CardEditorPatch {
+  front: string
+  back: string
+  tags: string[]
+  source: string
+  note: string
+  image: CardImage | null
 }
 
 /** Colore del cartoncino di un mazzo */
@@ -52,7 +82,7 @@ export interface Deck extends DeckFile {
 /** Modifiche locali a un mazzo della repo: il file originale non viene mai toccato. */
 export interface Overlay {
   meta?: { title?: string, description?: string, color?: DeckColor }
-  edited: Record<string, Partial<Omit<CardData, 'id'>>>
+  edited: Record<string, CardPatch>
   added: CardData[]
   deleted: string[]
 }
@@ -84,6 +114,8 @@ export interface Settings {
   examCount: number
   /** data e ora dell'esame per mazzo (ISO), mostrata sul post-it della scrivania */
   exams: Record<string, string>
+  /** foglio rosso sulle risposte: copre le parole chiave finché non lo togli */
+  redSheet: boolean
 }
 
 /** Scomparto dello schedario: 0 = carte nuove, fuori dalla scatola; 1-5 = scomparti */

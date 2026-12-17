@@ -22,3 +22,10 @@
   for = "/_nuxt/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# immagini delle carte: anche se qualcuno apre un SVG da solo, non può eseguire niente
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
+    X-Content-Type-Options = "nosniff"

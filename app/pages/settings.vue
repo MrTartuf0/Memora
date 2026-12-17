@@ -15,13 +15,17 @@ useHead({ title: 'Impostazioni – Memora' })
 
 const newPerSession = ref(store.state.settings.newPerSession)
 const examCount = ref(store.state.settings.examCount)
+const redSheet = computed({
+  get: () => store.state.settings.redSheet,
+  set: (v: boolean) => store.updateSettings({ redSheet: v }),
+})
 
 watch(newPerSession, v => store.updateSettings({ newPerSession: v }))
 watch(examCount, v => store.updateSettings({ examCount: v }))
 
-function exportBackup() {
+async function exportBackup() {
   const date = new Date().toISOString().slice(0, 10)
-  downloadJson(`memora-backup-${date}.json`, store.exportBackup())
+  downloadJson(`memora-backup-${date}.json`, await store.exportBackup())
   show('Backup scaricato')
 }
 
@@ -32,7 +36,7 @@ async function importBackup(e: Event) {
   if (!file) return
   try {
     const data = JSON.parse(await readFileText(file))
-    if (store.importBackup(data)) {
+    if (await store.importBackup(data)) {
       newPerSession.value = store.state.settings.newPerSession
       examCount.value = store.state.settings.examCount
       show('Backup ripristinato')
@@ -94,12 +98,22 @@ const repoCount = computed(() => store.decks.value.filter(d => d.origin === 'rep
         <span class="field-label">Domande nella simulazione orale</span>
         <input v-model.number="examCount" class="input" type="number" inputmode="numeric" min="1" max="30">
       </label>
+      <label class="check">
+        <input v-model="redSheet" type="checkbox">
+        <span>
+          <strong>Foglio rosso sulle risposte</strong>
+          <span class="field-hint">
+            Le parole chiave sono scritte in rosso e un foglio rosso trasparente le nasconde: prima provi a ricordarle,
+            poi tocchi il foglio per toglierlo o tiri la linguetta per scoprire una riga alla volta.
+          </span>
+        </span>
+      </label>
     </section>
 
     <section class="section panel">
       <h2 class="section-title">Backup</h2>
       <p class="small">
-        I progressi, i mazzi creati qui e le modifiche alle carte sono salvati solo in questo browser.
+        I progressi, i mazzi creati qui, le modifiche alle carte e le immagini sono salvati solo in questo browser.
         Con un backup li porti dal telefono al computer, o li recuperi se cancelli i dati del browser.
       </p>
       <div class="btn-row">
@@ -140,6 +154,9 @@ const repoCount = computed(() => store.decks.value.filter(d => d.origin === 'rep
 .panel p { margin: 0 0 14px; }
 .panel code { font-family: var(--font-code); font-size: 0.9em; }
 .file-btn { cursor: pointer; }
+.check { display: flex; align-items: flex-start; gap: 12px; margin-top: 4px; cursor: pointer; }
+.check input { flex: none; width: 22px; height: 22px; margin-top: 1px; accent-color: var(--pen); }
+.check .field-hint { display: block; margin-top: 4px; }
 .hint { margin: 14px 0 0 !important; color: var(--ink-soft); }
 
 /* tre anteprime del tavolo: il legno e la sua luce come appaiono davvero */

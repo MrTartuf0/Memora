@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CardData } from '~/utils/types'
+import type { CardData, CardEditorPatch, CardImage } from '~/utils/types'
 
 const props = defineProps<{
   open: boolean
@@ -9,10 +9,12 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  save: [patch: { front: string, back: string, tags: string[], source: string, note: string }]
+  save: [patch: CardEditorPatch]
   delete: []
   close: []
 }>()
+
+const { show } = useToast()
 
 const front = ref('')
 const back = ref('')
@@ -21,6 +23,49 @@ const source = ref('')
 const note = ref('')
 const preview = ref(false)
 
+// immagine: la foto viene ridotta e salvata sul dispositivo appena la scegli, la carta la usa quando salvi
+const imageSrc = ref<string | null>(null)
+const imageSide = ref<'front' | 'back'>('back')
+const caption = ref('')
+const linkUrl = ref('')
+const busy = ref(false)
+const viewer = ref<string | null>(null)
+const image = computed<CardImage | null>(() => imageSrc.value
+  ? { src: imageSrc.value, ...(caption.value.trim() ? { caption: caption.value.trim() } : {}), ...(imageSide.value === 'front' ? { side: 'front' as const } : {}) }
+  : null)
+
+async function onPick(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  busy.value = true
+  try {
+    imageSrc.value = await storeImageFile(file)
+  }
+  catch {
+    show('Non riesco a salvare questa immagine sul dispositivo')
+  }
+  finally {
+    busy.value = false
+  }
+}
+
+function useLink() {
+  const url = linkUrl.value.trim()
+  if (!isSafeImageSrc(url)) {
+    show('Serve un indirizzo che inizia con https://')
+    return
+  }
+  imageSrc.value = url
+  linkUrl.value = ''
+}
+
+function removeImage() {
+  imageSrc.value = null
+  caption.value = ''
+}
+
 watch(() => [props.open, props.card] as const, ([open]) => {
   if (!open) return
   front.value = props.card?.front ?? ''
@@ -28,6 +73,10 @@ watch(() => [props.open, props.card] as const, ([open]) => {
   tagsText.value = (props.card?.tags ?? []).join(', ')
   source.value = props.card?.source ?? ''
   note.value = props.card?.note ?? ''
+  imageSrc.value = props.card?.image?.src ?? null
+  imageSide.value = props.card?.image?.side === 'front' ? 'front' : 'back'
+  caption.value = props.card?.image?.caption ?? ''
+  linkUrl.value = ''
   preview.value = false
 }, { immediate: true })
 
@@ -40,7 +89,8 @@ function addTag(tag: string) {
 
 function submit() {
   if (!front.value.trim()) return
-  emit('save', { front: front.value, back: back.value, tags: currentTags.value, source: source.value, note: note.value })
+  if (busy.value) return
+  emit('save', { front: front.value, back: back.value, tags: currentTags.value, source: source.value, note: note.value, image: image.value })
 }
 </script>
 
@@ -74,6 +124,48 @@ function submit() {
         <span class="field-hint">**grassetto** diventa evidenziato, `codice` per i comandi, righe con - per gli elenchi.</span>
       </div>
 
+      <div class="field">
+        <span id="image-label" class="field-label">Immagine</span>
+        <div v-if="image" class="image-edit">
+          <CardImage :image="image" size="thumb" :tilt="-2" @open="viewer = $event" />
+          <div class="image-opts">
+            <div class="image-side" role="radiogroup" aria-labelledby="image-label">
+              <label class="radio">
+                <input v-model="imageSide" type="radio" value="back">
+                <span>Sul retro, con la risposta</span>
+              </label>
+              <label class="radio">
+                <input v-model="imageSide" type="radio" value="front">
+                <span>Sul fronte, come indizio</span>
+              </label>
+            </div>
+            <input v-model="caption" class="input" type="text" maxlength="200" placeholder="Didascalia (facoltativa)" aria-label="Didascalia dell'immagine">
+            <div class="image-btns">
+              <label class="btn btn-small file-btn">
+                Cambia
+                <input type="file" accept="image/*" class="sr-only" @change="onPick">
+              </label>
+              <button type="button" class="btn btn-small" @click="removeImage">Togli</button>
+            </div>
+          </div>
+        </div>
+        <div v-else class="image-add">
+          <label class="btn file-btn" :class="{ busy }">
+            <Icon name="image" />
+            {{ busy ? 'Salvo l\'immagine…' : 'Aggiungi foto o screenshot' }}
+            <input type="file" accept="image/*" class="sr-only" :disabled="busy" @change="onPick">
+          </label>
+          <details class="image-link">
+            <summary>oppure un indirizzo web</summary>
+            <div class="image-link-row">
+              <input v-model="linkUrl" class="input" type="url" inputmode="url" placeholder="https://…" aria-label="Indirizzo dell'immagine" @keydown.enter.prevent="useLink">
+              <button type="button" class="btn btn-small" :disabled="!linkUrl.trim()" @click="useLink">Usa</button>
+            </div>
+          </details>
+        </div>
+        <span class="field-hint">Uno schema o la foto di una slide: la rivedi ogni volta insieme alla risposta e si ricorda meglio. Resta salvata su questo dispositivo.</span>
+      </div>
+
       <label class="field">
         <span class="field-label">Tag</span>
         <input v-model="tagsText" class="input" type="text" placeholder="forensic, windows" autocapitalize="none">
@@ -95,12 +187,13 @@ function submit() {
       </div>
 
       <div class="editor-actions">
-        <button type="submit" class="btn btn-primary" :disabled="!front.trim()">
+        <button type="submit" class="btn btn-primary" :disabled="!front.trim() || busy">
           {{ card ? 'Salva modifiche' : 'Aggiungi carta' }}
         </button>
         <ConfirmButton v-if="card" label="Elimina carta" @confirm="emit('delete')" />
       </div>
     </form>
+    <ImageViewer :url="viewer" :caption="image?.caption" @close="viewer = null" />
   </BaseSheet>
 </template>
 
@@ -136,5 +229,19 @@ function submit() {
 .note-input::placeholder { color: color-mix(in srgb, var(--pen) 45%, transparent); }
 .note-input:focus { outline: none; }
 .editor-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+.image-edit { display: flex; gap: 16px; align-items: flex-start; padding: 12px 2px 4px; }
+.image-edit .print { flex: none; }
+.image-opts { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.image-side .radio { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; font-size: 0.95rem; }
+.image-side input { width: 18px; height: 18px; accent-color: var(--pen); }
+.image-btns { display: flex; gap: 8px; }
+.btn-small { min-height: 40px; padding: 6px 14px; }
+.file-btn { cursor: pointer; }
+.file-btn.busy { opacity: 0.7; cursor: progress; }
+.image-add { display: grid; gap: 8px; justify-items: start; }
+.image-link summary { cursor: pointer; color: var(--ink-soft); font-size: 0.92rem; min-height: 32px; }
+.image-link-row { display: flex; gap: 8px; margin-top: 6px; }
+.image-link-row .input { flex: 1; min-width: 0; }
 .editor-actions > * { flex: 1 1 10rem; }
 </style>

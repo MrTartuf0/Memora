@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseImport } from '../app/utils/parse.ts'
 import { renderMarkdown, plainText } from '../app/utils/markdown.ts'
-import { schedule, cardState, formatInterval, boxOf, DAY, MINUTE } from '../app/utils/srs.ts'
+import { schedule, cardState, formatInterval, boxOf, capToDeadline, previewIntervals, DAY, HOUR, MINUTE } from '../app/utils/srs.ts'
+import { cleanImage, isSafeImageSrc } from '../app/utils/images.ts'
 import { daysUntil, countdown, toLocalInput } from '../app/utils/dates.ts'
 import { slugify, hashId, uniqueId, normalizeText, cleanTags } from '../app/utils/ids.ts'
 
@@ -129,3 +130,61 @@ test('scomparti dello schedario e date', () => {
   assert.equal(countdown(new Date(2026, 11, 17, 23, 0), today), 'oggi')
   assert.equal(toLocalInput(new Date(2026, 11, 21, 15, 0).toISOString()), '2026-12-21T15:00')
 })
+
+test('immagini: solo indirizzi sicuri', () => {
+  assert.ok(isSafeImageSrc('/images/lab/q03.webp'))
+  assert.ok(isSafeImageSrc('https://upload.example.org/a_b.png'))
+  assert.ok(isSafeImageSrc('local:img-0a1b2c3d4e5f'))
+  assert.ok(!isSafeImageSrc('/images/../../etc/passwd'))
+  assert.ok(!isSafeImageSrc('/images/lab/../x.png'))
+  assert.ok(!isSafeImageSrc('javascript:alert(1)'))
+  assert.ok(!isSafeImageSrc('http://example.org/a.png'))
+  assert.ok(!isSafeImageSrc('https://x.org/a.png" onerror="alert(1)'))
+  assert.ok(!isSafeImageSrc('data:image/png;base64,iVBORw0KGgo='))
+  assert.ok(isSafeImageSrc('data:image/png;base64,iVBORw0KGgo=', { allowData: true }))
+  assert.ok(!isSafeImageSrc('data:text/html;base64,PHA+', { allowData: true }))
+  assert.deepEqual(cleanImage({ src: '/images/a/b.png', caption: ' slide 12 ', side: 'front' }), { src: '/images/a/b.png', caption: 'slide 12', side: 'front' })
+  assert.deepEqual(cleanImage('https://x.org/y.jpg'), { src: 'https://x.org/y.jpg' })
+  assert.equal(cleanImage({ src: 'ftp://x' }), undefined)
+
+  const r = parseImport(JSON.stringify({ title: 'T', cards: [
+    { front: 'a', back: 'b', image: { src: 'data:image/png;base64,iVBORw0KGgo=', caption: 'c' } },
+    { front: 'd', back: 'e', image: 'javascript:alert(1)' },
+  ] }))
+  assert.equal(r.cards[0].image.src.slice(0, 15), 'data:image/png;')
+  assert.equal(r.cards[1].image, undefined)
+})
+
+test('immagini nel markdown', () => {
+  assert.equal(renderMarkdown('![schema](/images/lab/q03.webp)'), '<p><img class="md-img" src="/images/lab/q03.webp" alt="schema" loading="lazy"></p>')
+  assert.match(renderMarkdown('![x](https://ex.org/a_b_c.png) e **forte**'), /src="https:\/\/ex\.org\/a_b_c\.png".*<mark>forte<\/mark>/)
+  assert.doesNotMatch(renderMarkdown('![x](http://ex.org/a.png)'), /<img/)
+  assert.equal(renderMarkdown('![x](/images/../secret.png)'), '<p>![x](/images/../secret.png)</p>')
+  assert.doesNotMatch(renderMarkdown('![x" onerror="alert(1)](https://ex.org/a.png)'), /onerror="/)
+  // i link restano intatti anche con i trattini bassi
+  assert.match(renderMarkdown('[guida](https://ex.org/_a_/b)'), /href="https:\/\/ex\.org\/_a_\/b"/)
+  assert.equal(plainText('Vedi ![lo schema](/images/a/b.png) qui'), 'Vedi lo schema qui')
+})
+
+test('ripasso verso l\'esame: nessuna carta rimandata oltre la data', () => {
+  const now = 1_000_000_000
+  const exam = now + 95 * HOUR
+  // senza esame: Facile la prima volta = 3 giorni
+  assert.equal(schedule(undefined, 4, now).due, now + 3 * DAY)
+  // con l'esame fra 95 ore: al massimo a metà del tempo che manca
+  const easy = schedule(undefined, 4, now, exam)
+  assert.equal(easy.due, now + 47.5 * HOUR)
+  assert.equal(easy.interval, 3)
+  // i passi brevi non cambiano
+  assert.equal(schedule(undefined, 1, now, exam).due, now + MINUTE)
+  assert.equal(schedule(undefined, 2, now, exam).due, now + 10 * MINUTE)
+  assert.equal(schedule(undefined, 3, now, exam).due, now + DAY)
+  // il giorno dell'esame le carte tornano più volte
+  assert.equal(capToDeadline(now + 5 * DAY, now, now + 6 * HOUR), now + 3 * HOUR)
+  assert.equal(capToDeadline(now + 5 * DAY, now, now + 30 * MINUTE), now + 5 * DAY)
+  assert.equal(capToDeadline(now + 5 * DAY, now, now + 50 * MINUTE), now + 25 * MINUTE)
+  assert.equal(capToDeadline(now + DAY, now, null), now + DAY)
+  // le anteprime sotto i pulsanti seguono la stessa regola
+  assert.equal(previewIntervals(undefined, now, exam)[4], 47.5 * HOUR)
+})
+

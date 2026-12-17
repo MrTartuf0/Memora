@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CardData, Grade, StudyMode } from '~/utils/types'
+import type { CardData, CardEditorPatch, Grade, StudyMode } from '~/utils/types'
 
 const route = useRoute()
 const store = useMemora()
@@ -107,12 +107,31 @@ const PILE_POSE = [
 const hints = computed(() => {
   if (!current.value) return null
   const p = store.progressOf(deckId.value, current.value.id)
-  const ms = previewIntervals(p, store.state.now)
+  const now = store.state.now
+  const ms = previewIntervals(p, now, store.deadlineOf(deckId.value, now))
   return { 1: formatInterval(ms[1]), 2: formatInterval(ms[2]), 3: formatInterval(ms[3]), 4: formatInterval(ms[4]) } as Record<Grade, string>
 })
 
 function flip() {
   if (current.value) flipped.value = true
+}
+
+// ---- foglio rosso ----
+const redSheet = computed(() => store.state.settings.redSheet)
+const cardRef = ref<{ sheetDown: boolean, liftSheet: () => void } | null>(null)
+function toggleSheet() {
+  store.updateSettings({ redSheet: !redSheet.value })
+  show(redSheet.value ? 'Foglio rosso sulle risposte' : 'Foglio rosso tolto: le risposte si vedono subito')
+}
+// la prima volta spiego come si usa
+const SHEET_HINT = 'memora:v1:hint-sheet'
+function onSheetShown() {
+  try {
+    if (localStorage.getItem(SHEET_HINT)) return
+    localStorage.setItem(SHEET_HINT, '1')
+  }
+  catch { return }
+  show('Ricorda le parole coperte, poi tocca il foglio rosso o tira la linguetta', 5000)
 }
 
 function grade(g: Grade) {
@@ -159,7 +178,7 @@ const retryLink = computed(() => ({
 const editorOpen = ref(false)
 const noteOpen = ref(false)
 
-function onSave(patch: { front: string, back: string, tags: string[], source: string, note: string }) {
+function onSave(patch: CardEditorPatch) {
   if (!current.value) return
   store.updateCard(deckId.value, current.value.id, patch)
   editorOpen.value = false
@@ -192,6 +211,10 @@ function onKey(e: KeyboardEvent) {
     e.preventDefault()
     flip()
   }
+  else if (flipped.value && (e.key === ' ' || e.key === 'Enter') && cardRef.value?.sheetDown) {
+    e.preventDefault()
+    cardRef.value.liftSheet()
+  }
   else if (flipped.value && ['1', '2', '3', '4'].includes(e.key)) {
     e.preventDefault()
     grade(Number(e.key) as Grade)
@@ -217,9 +240,21 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
         <span class="study-mode">{{ MODE_TITLE[mode] }}<template v-if="tag">: {{ tag }}</template></span>
         <span v-if="!finished && total" class="study-count">{{ queue.length }} {{ queue.length === 1 ? 'carta nella pila' : 'carte nella pila' }}</span>
       </div>
-      <button type="button" class="icon-btn" :disabled="!current" aria-label="Modifica questa carta" @click="editorOpen = true">
-        <Icon name="edit" />
-      </button>
+      <div class="bar-tools">
+        <button
+          type="button"
+          class="icon-btn sheet-toggle"
+          :aria-pressed="redSheet"
+          aria-label="Foglio rosso sulle parole chiave"
+          title="Foglio rosso sulle parole chiave"
+          @click="toggleSheet"
+        >
+          <Icon name="sheet" />
+        </button>
+        <button type="button" class="icon-btn" :disabled="!current" aria-label="Modifica questa carta" @click="editorOpen = true">
+          <Icon name="edit" />
+        </button>
+      </div>
     </header>
 
     <template v-if="!deck">
@@ -242,14 +277,17 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
           <Transition name="next" mode="out-in">
             <FlashCard
               :key="`${current.id}-${reviewed}`"
+              ref="cardRef"
               :card="current"
               :flipped="flipped"
               :label="deck.title"
               :number="currentNumber"
               :color="deck.color"
               :tag-index="currentTagIndex"
+              :sheet="redSheet"
               @flip="flip"
               @note="noteOpen = true"
+              @sheet-shown="onSheetShown"
             />
           </Transition>
         </div>
@@ -348,6 +386,11 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
   box-shadow: var(--lift-1);
   transition: transform 0.3s ease;
 }
+
+.study-bar { grid-template-columns: 92px 1fr 92px; }
+.bar-tools { display: flex; justify-content: flex-end; gap: 4px; }
+.sheet-toggle :deep(path:last-child) { opacity: 0.35; }
+.sheet-toggle[aria-pressed='true'] :deep(path:last-child) { fill: var(--sheet); opacity: 1; }
 
 .grades {
   display: grid;

@@ -10,7 +10,15 @@ export default defineNuxtPlugin(() => {
       const urls = performance.getEntriesByType('resource')
         .map(e => e.name)
         .filter(u => u.startsWith(`${location.origin}/_nuxt/`))
-      reg.active?.postMessage({ type: 'precache', urls })
+      // gli schemi dei mazzi della repo: così si vedono anche offline, prima ancora di aprirli
+      const images = new Set<string>()
+      for (const deck of useMemora().decks.value) {
+        for (const card of deck.cards) {
+          const src = card.image?.src
+          if (src && isRepoImage(src)) images.add(`${location.origin}${src}`)
+        }
+      }
+      reg.active?.postMessage({ type: 'precache', urls: [...urls, ...images] })
     }
     catch {
       // senza service worker l'app funziona lo stesso, solo non offline

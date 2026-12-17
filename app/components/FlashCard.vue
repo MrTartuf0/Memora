@@ -13,9 +13,55 @@ const props = withDefaults(defineProps<{
   tagIndex?: number
   /** mostra il pulsante per attaccare un post-it */
   notes?: boolean
-}>(), { color: 'white', tagIndex: -1, notes: true })
+  /** foglio rosso sopra la risposta: le parole chiave restano nascoste finché non lo togli */
+  sheet?: boolean
+}>(), { color: 'white', tagIndex: -1, notes: true, sheet: false })
 
-const emit = defineEmits<{ flip: [], note: [] }>()
+const emit = defineEmits<{ flip: [], note: [], sheetShown: [] }>()
+
+// ---- immagine ----
+const side = computed(() => imageSide(props.card.image))
+const viewer = ref<string | null>(null)
+
+// ---- foglio rosso ----
+// copre la risposta solo se c'è qualcosa da nascondere: parole chiave in grassetto o un'immagine sul retro
+const hasHidden = computed(() => /\*\*(?!\s)[^*]+?\*\*|__(?!\s)[^_]+?__/.test(props.card.back) || side.value === 'back')
+const covered = ref<HTMLElement | null>(null)
+const sheetTop = ref(0)
+const lifting = ref(false)
+const lifted = ref(false)
+const sheetDown = computed(() => props.sheet && props.flipped && hasHidden.value && !lifted.value)
+
+watch(sheetDown, (down) => { if (down) emit('sheetShown') }, { immediate: true })
+
+function liftSheet() {
+  if (!sheetDown.value || lifting.value) return
+  lifting.value = true
+  setTimeout(() => { lifted.value = true }, 260)
+}
+
+// trascinando la linguetta il foglio scende e scopre la risposta una riga alla volta
+let drag: { id: number, y0: number, top0: number, moved: boolean } | null = null
+const maxTop = () => covered.value?.offsetHeight ?? 0
+function onTabDown(e: PointerEvent) {
+  e.preventDefault()
+  ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  drag = { id: e.pointerId, y0: e.clientY, top0: sheetTop.value, moved: false }
+}
+function onTabMove(e: PointerEvent) {
+  if (!drag || e.pointerId !== drag.id) return
+  const dy = e.clientY - drag.y0
+  if (Math.abs(dy) > 4) drag.moved = true
+  sheetTop.value = Math.min(maxTop(), Math.max(0, drag.top0 + dy))
+}
+function onTabUp() {
+  if (!drag) return
+  const moved = drag.moved
+  drag = null
+  if (!moved || sheetTop.value >= maxTop() - 28) liftSheet()
+}
+
+defineExpose({ sheetDown, liftSheet })
 
 const tag = computed(() => props.card.tags?.[0])
 const tabStyle = computed(() => {
@@ -48,6 +94,7 @@ function onFrontClick() {
             <span v-if="number" class="fc-num">n. {{ number }}</span>
           </header>
           <MdText class="fc-question" :text="card.front" />
+          <CardImage v-if="card.image && side === 'front'" class="fc-image" :image="card.image" @open="viewer = $event" />
         </div>
       </article>
 
@@ -58,8 +105,27 @@ function onFrontClick() {
             <span v-if="number" class="fc-num">n. {{ number }}</span>
           </p>
           <MdText class="fc-question-small" :text="card.front" />
-          <MdText v-if="card.back" class="fc-answer" :text="card.back" />
-          <p v-else class="fc-empty">Questa carta non ha ancora una risposta: aggiungila con la matita in alto.</p>
+          <div ref="covered" class="fc-covered" :class="{ inked: sheet }">
+            <MdText v-if="card.back" class="fc-answer" :text="card.back" />
+            <p v-else class="fc-empty">Questa carta non ha ancora una risposta: aggiungila con la matita in alto.</p>
+            <CardImage v-if="card.image && side === 'back'" class="fc-image" :image="card.image" @open="viewer = $event" />
+            <div
+              v-if="sheetDown"
+              class="red-sheet"
+              :class="{ lifting }"
+              :style="{ top: `${sheetTop - 8}px` }"
+            >
+              <span
+                class="red-sheet-tab"
+                aria-hidden="true"
+                @pointerdown="onTabDown"
+                @pointermove="onTabMove"
+                @pointerup="onTabUp"
+                @pointercancel="onTabUp"
+              />
+              <button type="button" class="red-sheet-body" aria-label="Foglio rosso sulle parole chiave: tocca per toglierlo" @click="liftSheet" />
+            </div>
+          </div>
           <p v-if="card.source" class="fc-source">{{ card.source }}</p>
 
           <div v-if="card.note || notes" class="fc-note-area">
@@ -74,6 +140,7 @@ function onFrontClick() {
         </div>
       </article>
     </Transition>
+    <ImageViewer :url="viewer" :caption="card.image?.caption" @close="viewer = null" />
   </div>
 </template>
 
@@ -200,6 +267,76 @@ function onFrontClick() {
 .fc-answer :deep(code) { font-size: 0.84em; }
 
 .fc-empty { margin: var(--line) 0 0; line-height: var(--line); color: var(--ink-faint); font-style: italic; }
+
+/* ---- immagine fissata sulla carta ---- */
+.fc-image { margin: 26px 6px 6px; }
+.fc-front .fc-image { margin-top: 22px; }
+
+/* ---- foglio rosso ---- */
+.fc-covered { position: relative; }
+/* con il foglio rosso le parole chiave sono scritte in rosso: sotto il foglio spariscono */
+.fc-covered.inked .fc-answer :deep(mark) {
+  background: none;
+  color: var(--sheet-ink);
+  font-weight: 700;
+}
+
+.red-sheet {
+  position: absolute;
+  z-index: 2;
+  left: -12px;
+  right: -10px;
+  bottom: -12px;
+  min-height: 40px;
+  border-radius: 3px;
+  background: var(--sheet);
+  /* come un filtro rosso: il rosso sparisce, il nero resta leggibile */
+  mix-blend-mode: multiply;
+  box-shadow: inset 0 0 0 1.5px rgba(110, 0, 8, 0.45);
+  transition: opacity 0.26s ease, transform 0.26s ease;
+}
+.red-sheet.lifting { opacity: 0; transform: translateY(28px) rotate(1.5deg); pointer-events: none; }
+
+.red-sheet-body {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* la linguetta da tirare */
+.red-sheet-tab {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  width: 76px;
+  height: 23px;
+  margin-left: -38px;
+  border-radius: 9px 9px 0 0;
+  background: var(--sheet);
+  box-shadow: inset 0 1.5px 0 rgba(110, 0, 8, 0.45), inset 1.5px 0 0 rgba(110, 0, 8, 0.45), inset -1.5px 0 0 rgba(110, 0, 8, 0.45);
+  cursor: grab;
+  touch-action: none;
+}
+.red-sheet-tab::before {
+  content: '';
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 8px;
+  height: 7px;
+  border-top: 2px solid rgba(60, 0, 4, 0.55);
+  border-bottom: 2px solid rgba(60, 0, 4, 0.55);
+}
+.red-sheet-tab:active { cursor: grabbing; }
+
+@media (prefers-reduced-motion: reduce) {
+  .red-sheet { transition: opacity 0.12s; }
+  .red-sheet.lifting { transform: none; }
+}
 
 .fc-source {
   margin: var(--line) 0 0;

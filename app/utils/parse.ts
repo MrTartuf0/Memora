@@ -1,3 +1,6 @@
+import type { CardImage } from './types'
+import { cleanImage } from './images.ts'
+
 /**
  * Riconosce e converte testo incollato o file importati in carte.
  *
@@ -17,6 +20,8 @@ export interface ParsedCard {
   tags?: string[]
   source?: string
   note?: string
+  /** può contenere un data: URL (export dell'app): l'import lo salva sul dispositivo */
+  image?: CardImage
   id?: string
 }
 
@@ -77,6 +82,8 @@ function cardFromObject(o: unknown): ParsedCard | null {
   if (source?.trim()) card.source = source.trim()
   const note = pickString(obj, ['note', 'nota', 'postit', 'post-it', 'mnemonic'])
   if (note?.trim()) card.note = note.trim()
+  const image = cleanImage(obj.image ?? obj.immagine, { allowData: true })
+  if (image) card.image = image
   if (typeof obj.id === 'string' && obj.id.trim()) card.id = obj.id.trim()
   return card
 }

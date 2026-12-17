@@ -38,12 +38,17 @@ async function onFile(e: Event) {
 }
 
 const preview = computed(() => parsed.value.cards.slice(0, 5))
+const withImage = computed(() => parsed.value.cards.filter(c => c.image).length)
+const importing = ref(false)
 const canImport = computed(() => parsed.value.cards.length > 0
   && (target.value === 'existing' ? !!existingId.value : !!title.value.trim()))
 
-function doImport() {
-  if (!canImport.value) return
-  const cards = parsed.value.cards
+async function doImport() {
+  if (!canImport.value || importing.value) return
+  importing.value = true
+  const { cards, failed } = await materializeImages(parsed.value.cards)
+  importing.value = false
+  if (failed) show(`${failed} ${failed === 1 ? 'immagine non salvata' : 'immagini non salvate'}: spazio pieno o navigazione privata`)
   if (target.value === 'new') {
     const id = store.createDeck({ title: title.value, description: parsed.value.description, cards })
     show(`Mazzo creato con ${cards.length} carte`)
@@ -122,6 +127,9 @@ const EXAMPLES = [
           <strong>{{ parsed.cards.length }} {{ parsed.cards.length === 1 ? 'carta trovata' : 'carte trovate' }}</strong>
           <span class="muted">{{ parsed.formatLabel }}</span>
         </p>
+        <p v-if="withImage" class="note">
+          {{ withImage }} {{ withImage === 1 ? 'carta ha' : 'carte hanno' }} un'immagine: le salvo su questo dispositivo insieme alle carte.
+        </p>
         <p v-if="parsed.emptyBacks" class="note">
           {{ parsed.emptyBacks }} {{ parsed.emptyBacks === 1 ? 'carta non ha' : 'carte non hanno' }} la risposta: le importo lo stesso e le completi dopo.
         </p>
@@ -165,8 +173,9 @@ const EXAMPLES = [
           </template>
         </div>
 
-        <button type="button" class="btn btn-primary btn-big btn-block" :disabled="!canImport" @click="doImport">
-          Importa {{ parsed.cards.length }} {{ parsed.cards.length === 1 ? 'carta' : 'carte' }}
+        <button type="button" class="btn btn-primary btn-big btn-block" :disabled="!canImport || importing" @click="doImport">
+          <template v-if="importing">Salvo le immagini…</template>
+          <template v-else>Importa {{ parsed.cards.length }} {{ parsed.cards.length === 1 ? 'carta' : 'carte' }}</template>
         </button>
       </template>
     </section>

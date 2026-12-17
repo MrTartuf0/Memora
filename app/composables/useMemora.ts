@@ -1,14 +1,17 @@
 import { computed, reactive } from 'vue'
-import type { CardData, Deck, DeckColor, DeckFile, Grade, Overlay, Progress, Settings } from '~/utils/types'
+import type { CardData, CardImage, CardPatch, Deck, DeckColor, DeckFile, Grade, Overlay, Progress, Settings } from '~/utils/types'
 import { DECK_COLORS } from '~/utils/types'
 import { cardState, schedule } from '~/utils/srs'
 import { cleanTags, hashId, normalizeText, randomId, slugify, uniqueId } from '~/utils/ids'
+import { cleanImage, isLocalImage, localImageId } from '~/utils/images'
+import { blobToDataUrl, clearImageBlobs, dataUrlToBlob, deleteImageBlobs, isFreshImage, listImageIds, loadImageBlob, saveImageBlob } from '~/utils/imageStore'
 
 /*
  * Archivio dell'app.
  * - I mazzi della repo (cartella decks/) vengono inclusi nella build e non si modificano mai:
  *   le modifiche fatte dall'app finiscono in un "overlay" salvato sul dispositivo.
  * - I mazzi creati nell'app, gli overlay, i progressi e le impostazioni stanno in localStorage.
+ * - Le immagini salvate sul dispositivo stanno in IndexedDB (vedi utils/imageStore.ts).
  */
 
 const STORAGE = {
@@ -18,7 +21,7 @@ const STORAGE = {
   settings: 'memora:v1:settings',
 } as const
 
-export const DEFAULT_SETTINGS: Settings = { newPerSession: 20, examCount: 3, exams: {} }
+export const DEFAULT_SETTINGS: Settings = { newPerSession: 20, examCount: 3, exams: {}, redSheet: true }
 
 const isDeckColor = (c: unknown): c is DeckColor => typeof c === 'string' && (DECK_COLORS as string[]).includes(c)
 
@@ -47,6 +50,8 @@ function sanitizeCard(raw: Partial<CardData>, taken: Set<string>): CardData | nu
   if (tags.length) card.tags = tags
   if (typeof raw.source === 'string' && raw.source.trim()) card.source = raw.source.trim()
   if (typeof raw.note === 'string' && raw.note.trim()) card.note = raw.note.trim()
+  const image = cleanImage(raw.image)
+  if (image) card.image = image
   return card
 }
 
@@ -124,12 +129,31 @@ const save = {
   settings: () => write(STORAGE.settings, state.settings),
 }
 
+function normalizeEdit(e: unknown): CardPatch {
+  if (!isObject(e)) return {}
+  const out: CardPatch = {}
+  if (typeof e.front === 'string') out.front = e.front
+  if (typeof e.back === 'string') out.back = e.back
+  if (Array.isArray(e.tags)) out.tags = cleanTags(e.tags)
+  if (typeof e.source === 'string') out.source = e.source
+  if (typeof e.note === 'string') out.note = e.note
+  if (e.image === null) out.image = null
+  else if (e.image !== undefined) {
+    const image = cleanImage(e.image)
+    if (image) out.image = image
+  }
+  return out
+}
+
 function normalizeOverlay(o: unknown): Overlay {
   const src = isObject(o) ? o : {}
+  const taken = new Set<string>()
   return {
     meta: isObject(src.meta) ? src.meta as Overlay['meta'] : undefined,
-    edited: isObject(src.edited) ? src.edited as Overlay['edited'] : {},
-    added: Array.isArray(src.added) ? src.added as CardData[] : [],
+    edited: isObject(src.edited) ? Object.fromEntries(Object.entries(src.edited).map(([id, e]) => [id, normalizeEdit(e)])) : {},
+    added: (Array.isArray(src.added) ? src.added : [])
+      .map(c => sanitizeCard(c as Partial<CardData>, taken))
+      .filter((c): c is CardData => !!c),
     deleted: Array.isArray(src.deleted) ? src.deleted.filter((x): x is string => typeof x === 'string') : [],
   }
 }
@@ -149,7 +173,8 @@ function mergeSettings(raw: Partial<Settings>): Settings {
   const exams = isObject(raw.exams)
     ? Object.fromEntries(Object.entries(raw.exams).filter(([, v]) => typeof v === 'string' && !Number.isNaN(Date.parse(v))))
     : {}
-  return { ...DEFAULT_SETTINGS, ...raw, exams }
+  const redSheet = typeof raw.redSheet === 'boolean' ? raw.redSheet : DEFAULT_SETTINGS.redSheet
+  return { ...DEFAULT_SETTINGS, ...raw, exams, redSheet }
 }
 
 let loaded = false
@@ -157,6 +182,8 @@ function ensureLoaded() {
   if (loaded || typeof window === 'undefined') return
   loaded = true
   loadFromStorage()
+  // le immagini di carte eliminate o sostituite si cancellano con calma, dopo l'avvio
+  setTimeout(() => { pruneImages() }, 4000)
   setInterval(() => { state.now = Date.now() }, 20_000)
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) state.now = Date.now()
@@ -180,13 +207,22 @@ function overlayHasChanges(o?: Overlay): boolean {
     || Object.keys(o.edited).length > 0 || o.added.length > 0 || o.deleted.length > 0)
 }
 
+/** Toglie i campi vuoti: "" e null nelle modifiche servono proprio a togliere un campo del mazzo della repo. */
+function stripEmpty(card: Omit<CardData, 'image'> & { image?: CardImage | null }): CardData {
+  if (!card.tags?.length) delete card.tags
+  if (!card.source) delete card.source
+  if (!card.note) delete card.note
+  if (!card.image) delete card.image
+  return card as CardData
+}
+
 function mergeRepoDeck(base: DeckFile, o?: Overlay): Deck {
   const deleted = new Set(o?.deleted ?? [])
   const cards: CardData[] = []
   for (const c of base.cards) {
     if (deleted.has(c.id)) continue
     const edit = o?.edited[c.id]
-    cards.push(edit ? { ...c, ...edit, id: c.id } : c)
+    cards.push(edit ? stripEmpty({ ...c, ...edit, id: c.id }) : c)
   }
   for (const c of o?.added ?? []) if (!deleted.has(c.id)) cards.push(c)
   return {
@@ -277,6 +313,7 @@ function deleteDeck(deckId: string) {
   delete state.localDecks[deckId]
   dropProgress(deckId)
   save.local()
+  pruneImages()
 }
 
 /** Toglie tutte le modifiche locali a un mazzo della repo. */
@@ -284,6 +321,7 @@ function resetDeckChanges(deckId: string) {
   if (!state.overlays[deckId]) return
   delete state.overlays[deckId]
   save.overlays()
+  pruneImages()
 }
 
 function addCards(deckId: string, cards: CardInput[], opts: { skipDuplicates?: boolean } = {}) {
@@ -317,24 +355,24 @@ function addCards(deckId: string, cards: CardInput[], opts: { skipDuplicates?: b
   return { added: fresh.length, skipped }
 }
 
-function cleanPatch(patch: Partial<Omit<CardData, 'id'>>): Partial<Omit<CardData, 'id'>> {
-  const out: Partial<Omit<CardData, 'id'>> = {}
+// "" e null restano nella modifica: così sopravvivono al salvataggio in JSON e tolgono il campo anche alle carte della repo
+function cleanPatch(patch: CardPatch): CardPatch {
+  const out: CardPatch = {}
   if (typeof patch.front === 'string' && patch.front.trim()) out.front = patch.front.trim()
   if (typeof patch.back === 'string') out.back = patch.back.trim()
   if (patch.tags !== undefined) out.tags = cleanTags(patch.tags)
-  if (patch.source !== undefined) out.source = patch.source?.trim() || undefined
-  if (patch.note !== undefined) out.note = patch.note?.trim() || undefined
+  if (patch.source !== undefined) out.source = patch.source?.trim() ?? ''
+  if (patch.note !== undefined) out.note = patch.note?.trim() ?? ''
+  if (patch.image !== undefined) out.image = patch.image === null ? null : (cleanImage(patch.image) ?? null)
   return out
 }
 
-function applyPatch(card: CardData, patch: Partial<Omit<CardData, 'id'>>) {
+function applyPatch(card: CardData, patch: CardPatch) {
   Object.assign(card, patch)
-  if (!card.tags?.length) delete card.tags
-  if (!card.source) delete card.source
-  if (!card.note) delete card.note
+  stripEmpty(card)
 }
 
-function updateCard(deckId: string, cardId: string, patch: Partial<Omit<CardData, 'id'>>) {
+function updateCard(deckId: string, cardId: string, patch: CardPatch) {
   const clean = cleanPatch(patch)
   const local = state.localDecks[deckId]
   if (local) {
@@ -370,27 +408,79 @@ function deleteCard(deckId: string, cardId: string) {
   }
   delete state.progress[progressKey(deckId, cardId)]
   save.progress()
+  pruneImages()
 }
 
-/** Mazzo in formato file, pronto per decks/<id>.json */
-function exportDeck(deckId: string): DeckFile | null {
+/**
+ * Mazzo in formato file, pronto per decks/<id>.json.
+ * Le immagini salvate sul dispositivo vengono incluse nel file (embed) oppure lasciate fuori (omit):
+ * omitted dice quante sono rimaste fuori o non si sono trovate.
+ */
+async function exportDeck(deckId: string, opts: { images?: 'embed' | 'omit' } = {}): Promise<{ data: DeckFile, omitted: number } | null> {
   const deck = getDeck(deckId)
   if (!deck) return null
-  return {
-    id: deck.id,
-    title: deck.title,
-    ...(deck.description ? { description: deck.description } : {}),
-    color: deck.color,
-    updatedAt: new Date().toISOString(),
-    cards: deck.cards.map(c => ({
+  let omitted = 0
+  const cards: CardData[] = []
+  for (const c of deck.cards) {
+    const card: CardData = {
       id: c.id,
       front: c.front,
       back: c.back,
       ...(c.tags?.length ? { tags: c.tags } : {}),
       ...(c.source ? { source: c.source } : {}),
       ...(c.note ? { note: c.note } : {}),
-    })),
+    }
+    if (c.image) {
+      if (!isLocalImage(c.image.src)) card.image = { ...c.image }
+      else if (opts.images === 'embed') {
+        const blob = await loadImageBlob(localImageId(c.image.src)).catch(() => undefined)
+        if (blob) card.image = { ...c.image, src: await blobToDataUrl(blob) }
+        else omitted++
+      }
+      else omitted++
+    }
+    cards.push(card)
   }
+  return {
+    data: {
+      id: deck.id,
+      title: deck.title,
+      ...(deck.description ? { description: deck.description } : {}),
+      color: deck.color,
+      updatedAt: new Date().toISOString(),
+      cards,
+    },
+    omitted,
+  }
+}
+
+// ---------- immagini del dispositivo ----------
+
+/** Immagini del dispositivo usate da mazzi locali e modifiche (anche quelle delle carte non ancora salvate altrove). */
+function referencedImageIds(): Set<string> {
+  const ids = new Set<string>()
+  const add = (src: string | undefined) => { if (isLocalImage(src)) ids.add(localImageId(src)) }
+  for (const d of Object.values(state.localDecks)) for (const c of d.cards) add(c.image?.src)
+  for (const o of Object.values(state.overlays)) {
+    for (const c of o.added) add(c.image?.src)
+    for (const e of Object.values(o.edited)) add(e.image?.src)
+  }
+  return ids
+}
+
+/** Cancella le immagini che nessuna carta usa più (foto sostituite, carte eliminate, modifiche annullate). */
+let pruning: Promise<void> | null = null
+function pruneImages(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve()
+  pruning = (pruning ?? Promise.resolve()).then(async () => {
+    try {
+      const keep = referencedImageIds()
+      const all = await listImageIds()
+      await deleteImageBlobs(all.filter(id => !keep.has(id) && !isFreshImage(id)))
+    }
+    catch { /* IndexedDB non disponibile: niente da pulire */ }
+  })
+  return pruning
 }
 
 // ---------- progressi ----------
@@ -403,9 +493,16 @@ function progressOf(deckId: string, cardId: string): Progress | undefined {
   return state.progress[progressKey(deckId, cardId)]
 }
 
+/** Data dell'esame del mazzo (ms), solo se è ancora da venire: serve a non rimandare le carte oltre l'esame. */
+function deadlineOf(deckId: string, now = Date.now()): number | null {
+  const iso = state.settings.exams[deckId]
+  const t = iso ? Date.parse(iso) : Number.NaN
+  return Number.isFinite(t) && t > now ? t : null
+}
+
 function review(deckId: string, cardId: string, grade: Grade) {
   const now = Date.now()
-  state.progress[progressKey(deckId, cardId)] = schedule(progressOf(deckId, cardId), grade, now)
+  state.progress[progressKey(deckId, cardId)] = schedule(progressOf(deckId, cardId), grade, now, deadlineOf(deckId, now))
   state.now = now
   save.progress()
 }
@@ -439,10 +536,17 @@ function updateSettings(patch: Partial<Settings>) {
   }
   if (patch.newPerSession !== undefined) state.settings.newPerSession = clamp(patch.newPerSession, 1, 999, DEFAULT_SETTINGS.newPerSession)
   if (patch.examCount !== undefined) state.settings.examCount = clamp(patch.examCount, 1, 30, DEFAULT_SETTINGS.examCount)
+  if (typeof patch.redSheet === 'boolean') state.settings.redSheet = patch.redSheet
   save.settings()
 }
 
-function exportBackup() {
+/** Backup completo: le immagini del dispositivo viaggiano dentro il file. */
+async function exportBackup() {
+  const images: Record<string, string> = {}
+  for (const id of referencedImageIds()) {
+    const blob = await loadImageBlob(id).catch(() => undefined)
+    if (blob) images[id] = await blobToDataUrl(blob)
+  }
   return {
     app: 'memora',
     version: 1,
@@ -451,11 +555,24 @@ function exportBackup() {
     overlays: state.overlays,
     progress: state.progress,
     settings: state.settings,
+    images,
   }
 }
 
-function importBackup(data: unknown): boolean {
+const IMAGE_ID = /^[a-z0-9][a-z0-9-]{5,63}$/
+const IMAGE_DATA = /^data:image\/(?:png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/
+
+async function importBackup(data: unknown): Promise<boolean> {
   if (!isObject(data) || data.app !== 'memora' || data.version !== 1) return false
+  if (isObject(data.images)) {
+    for (const [id, url] of Object.entries(data.images)) {
+      if (!IMAGE_ID.test(id) || typeof url !== 'string' || !IMAGE_DATA.test(url)) continue
+      try {
+        await saveImageBlob(dataUrlToBlob(url), id)
+      }
+      catch { /* immagine persa: la carta mostrerà il riquadro vuoto */ }
+    }
+  }
   const localDecks = isObject(data.localDecks) ? data.localDecks : {}
   state.localDecks = Object.fromEntries(
     Object.entries(localDecks).filter(([id]) => !repoIds.has(id)).map(([id, d]) => [id, sanitizeDeck(d as Partial<DeckFile>, id)]),
@@ -467,6 +584,7 @@ function importBackup(data: unknown): boolean {
   save.overlays()
   save.progress()
   save.settings()
+  pruneImages()
   return true
 }
 
@@ -475,6 +593,7 @@ function clearAll() {
   state.overlays = {}
   state.progress = {}
   state.settings = { ...DEFAULT_SETTINGS, exams: {} }
+  clearImageBlobs().catch(() => {})
   for (const key of Object.values(STORAGE)) {
     try {
       localStorage.removeItem(key)
@@ -499,6 +618,7 @@ export function useMemora() {
     deleteCard,
     exportDeck,
     progressOf,
+    deadlineOf,
     review,
     resetProgress: dropProgress,
     deckStats,
