@@ -9,7 +9,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  save: [patch: { front: string, back: string, tags: string[], source: string }]
+  save: [patch: { front: string, back: string, tags: string[], source: string, note: string }]
   delete: []
   close: []
 }>()
@@ -18,6 +18,7 @@ const front = ref('')
 const back = ref('')
 const tagsText = ref('')
 const source = ref('')
+const note = ref('')
 const preview = ref(false)
 
 watch(() => [props.open, props.card] as const, ([open]) => {
@@ -26,6 +27,7 @@ watch(() => [props.open, props.card] as const, ([open]) => {
   back.value = props.card?.back ?? ''
   tagsText.value = (props.card?.tags ?? []).join(', ')
   source.value = props.card?.source ?? ''
+  note.value = props.card?.note ?? ''
   preview.value = false
 }, { immediate: true })
 
@@ -38,7 +40,7 @@ function addTag(tag: string) {
 
 function submit() {
   if (!front.value.trim()) return
-  emit('save', { front: front.value, back: back.value, tags: currentTags.value, source: source.value })
+  emit('save', { front: front.value, back: back.value, tags: currentTags.value, source: source.value, note: note.value })
 }
 </script>
 
@@ -57,7 +59,7 @@ function submit() {
             {{ preview ? 'Torna al testo' : 'Anteprima' }}
           </button>
         </div>
-        <div v-if="preview" class="preview paper squared">
+        <div v-if="preview" class="preview">
           <MdText v-if="back.trim()" :text="back" />
           <p v-else class="field-hint">Nessuna risposta.</p>
         </div>
@@ -85,6 +87,13 @@ function submit() {
         <input v-model="source" class="input" type="text" placeholder="Dispensa 6, p. 12">
       </label>
 
+      <div class="field">
+        <label class="field-label" for="card-note">Post-it</label>
+        <PostIt class="note-pad" :tilt="-0.6">
+          <textarea id="card-note" v-model="note" class="note-input" rows="3" placeholder="Un trucco per ricordarla (facoltativo)" />
+        </PostIt>
+      </div>
+
       <div class="editor-actions">
         <button type="submit" class="btn btn-primary" :disabled="!front.trim()">
           {{ card ? 'Salva modifiche' : 'Aggiungi carta' }}
@@ -101,14 +110,31 @@ function submit() {
   min-height: 160px;
   max-height: 50dvh;
   overflow-y: auto;
-  padding: 12px 12px 12px calc(var(--margin) + 12px);
-  color: var(--ink);
-  border: 1.5px solid var(--rule);
-  border-radius: 10px;
-  box-shadow: none;
+  padding: 12px 14px;
+  border: 1.5px solid var(--paper-edge);
+  border-radius: 8px;
+  font-family: var(--font-print);
+  font-size: 1.05rem;
+  line-height: 1.55;
 }
-.suggestions { margin: -6px 0 12px; }
-.suggestions .chip { color: var(--text); border-color: var(--rule); }
+.suggestions { margin: -8px 0 12px; }
+.suggestions .chip { border: 1px solid var(--paper-edge); box-shadow: 0 1px 0 var(--paper-edge); }
+.note-pad { margin: 4px 4px 0; padding: 10px 14px; }
+.note-input {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pen);
+  font-family: var(--font-hand);
+  font-size: 1.4rem;
+  font-weight: 550;
+  line-height: 1.2;
+  resize: vertical;
+}
+.note-input::placeholder { color: color-mix(in srgb, var(--pen) 45%, transparent); }
+.note-input:focus { outline: none; }
 .editor-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .editor-actions > * { flex: 1 1 10rem; }
 </style>

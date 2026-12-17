@@ -1,5 +1,6 @@
 import { computed, reactive } from 'vue'
-import type { CardData, Deck, DeckFile, Grade, Overlay, Progress, Settings } from '~/utils/types'
+import type { CardData, Deck, DeckColor, DeckFile, Grade, Overlay, Progress, Settings } from '~/utils/types'
+import { DECK_COLORS } from '~/utils/types'
 import { cardState, schedule } from '~/utils/srs'
 import { cleanTags, hashId, normalizeText, randomId, slugify, uniqueId } from '~/utils/ids'
 
@@ -17,7 +18,17 @@ const STORAGE = {
   settings: 'memora:v1:settings',
 } as const
 
-export const DEFAULT_SETTINGS: Settings = { newPerSession: 20, examCount: 3 }
+export const DEFAULT_SETTINGS: Settings = { newPerSession: 20, examCount: 3, exams: {} }
+
+const isDeckColor = (c: unknown): c is DeckColor => typeof c === 'string' && (DECK_COLORS as string[]).includes(c)
+
+/** Colore assegnato a un mazzo che non ne ha scelto uno: sempre lo stesso per lo stesso id. */
+function autoColor(id: string): DeckColor {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
+  const palette = DECK_COLORS.filter(c => c !== 'white')
+  return palette[h % palette.length]!
+}
 
 type CardInput = Partial<CardData> & { front: string }
 
@@ -35,6 +46,7 @@ function sanitizeCard(raw: Partial<CardData>, taken: Set<string>): CardData | nu
   const tags = cleanTags(raw.tags)
   if (tags.length) card.tags = tags
   if (typeof raw.source === 'string' && raw.source.trim()) card.source = raw.source.trim()
+  if (typeof raw.note === 'string' && raw.note.trim()) card.note = raw.note.trim()
   return card
 }
 
@@ -47,6 +59,7 @@ function sanitizeDeck(raw: Partial<DeckFile>, id: string): DeckFile {
     id,
     title: (typeof raw.title === 'string' && raw.title.trim()) || id,
     description: (typeof raw.description === 'string' && raw.description.trim()) || undefined,
+    color: isDeckColor(raw.color) ? raw.color : undefined,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : undefined,
     cards,
   }
@@ -129,7 +142,14 @@ function loadFromStorage() {
   const overlays = read<Record<string, unknown>>(STORAGE.overlays, {})
   state.overlays = Object.fromEntries(Object.entries(overlays).map(([id, o]) => [id, normalizeOverlay(o)]))
   state.progress = read<Record<string, Progress>>(STORAGE.progress, {})
-  state.settings = { ...DEFAULT_SETTINGS, ...read<Partial<Settings>>(STORAGE.settings, {}) }
+  state.settings = mergeSettings(read<Partial<Settings>>(STORAGE.settings, {}))
+}
+
+function mergeSettings(raw: Partial<Settings>): Settings {
+  const exams = isObject(raw.exams)
+    ? Object.fromEntries(Object.entries(raw.exams).filter(([, v]) => typeof v === 'string' && !Number.isNaN(Date.parse(v))))
+    : {}
+  return { ...DEFAULT_SETTINGS, ...raw, exams }
 }
 
 let loaded = false
@@ -156,7 +176,7 @@ function collectTags(cards: CardData[]): string[] {
 }
 
 function overlayHasChanges(o?: Overlay): boolean {
-  return !!o && (!!o.meta?.title || o.meta?.description !== undefined
+  return !!o && (!!o.meta?.title || o.meta?.description !== undefined || !!o.meta?.color
     || Object.keys(o.edited).length > 0 || o.added.length > 0 || o.deleted.length > 0)
 }
 
@@ -173,6 +193,7 @@ function mergeRepoDeck(base: DeckFile, o?: Overlay): Deck {
     ...base,
     title: o?.meta?.title || base.title,
     description: o?.meta?.description ?? base.description,
+    color: o?.meta?.color ?? base.color ?? autoColor(base.id),
     cards,
     origin: 'repo',
     modified: overlayHasChanges(o),
@@ -182,7 +203,7 @@ function mergeRepoDeck(base: DeckFile, o?: Overlay): Deck {
 
 const decks = computed<Deck[]>(() => [
   ...repoDecks.map(d => mergeRepoDeck(d, state.overlays[d.id])),
-  ...Object.values(state.localDecks).map(d => ({ ...d, origin: 'local' as const, modified: false, tags: collectTags(d.cards) })),
+  ...Object.values(state.localDecks).map(d => ({ ...d, color: d.color ?? autoColor(d.id), origin: 'local' as const, modified: false, tags: collectTags(d.cards) })),
 ])
 
 function getDeck(id: string | undefined): Deck | undefined {
@@ -216,13 +237,15 @@ function createDeck(input: { title: string, description?: string, cards?: CardIn
   return id
 }
 
-function updateDeckMeta(deckId: string, meta: { title: string, description: string }) {
+function updateDeckMeta(deckId: string, meta: { title: string, description: string, color?: DeckColor }) {
   const title = meta.title.trim()
   const description = meta.description.trim()
+  const color = isDeckColor(meta.color) ? meta.color : undefined
   const local = state.localDecks[deckId]
   if (local) {
     if (title) local.title = title
     local.description = description || undefined
+    if (color) local.color = color
     touch(local)
     save.local()
     return
@@ -230,12 +253,23 @@ function updateDeckMeta(deckId: string, meta: { title: string, description: stri
   if (!repoIds.has(deckId)) return
   const base = repoDecks.find(d => d.id === deckId)!
   const o = overlayFor(deckId)
+  const baseColor = base.color ?? autoColor(base.id)
   o.meta = {
     title: title && title !== base.title ? title : undefined,
     description: description !== (base.description ?? '') ? description : undefined,
+    color: color && color !== baseColor ? color : undefined,
   }
-  if (!o.meta.title && o.meta.description === undefined) delete o.meta
+  if (!o.meta.title && o.meta.description === undefined && !o.meta.color) delete o.meta
   save.overlays()
+}
+
+/** Data dell'esame (ISO) per un mazzo; null la toglie. */
+function setExamDate(deckId: string, iso: string | null) {
+  const exams = { ...state.settings.exams }
+  if (iso && !Number.isNaN(Date.parse(iso))) exams[deckId] = iso
+  else delete exams[deckId]
+  state.settings.exams = exams
+  save.settings()
 }
 
 function deleteDeck(deckId: string) {
@@ -289,6 +323,7 @@ function cleanPatch(patch: Partial<Omit<CardData, 'id'>>): Partial<Omit<CardData
   if (typeof patch.back === 'string') out.back = patch.back.trim()
   if (patch.tags !== undefined) out.tags = cleanTags(patch.tags)
   if (patch.source !== undefined) out.source = patch.source?.trim() || undefined
+  if (patch.note !== undefined) out.note = patch.note?.trim() || undefined
   return out
 }
 
@@ -296,6 +331,7 @@ function applyPatch(card: CardData, patch: Partial<Omit<CardData, 'id'>>) {
   Object.assign(card, patch)
   if (!card.tags?.length) delete card.tags
   if (!card.source) delete card.source
+  if (!card.note) delete card.note
 }
 
 function updateCard(deckId: string, cardId: string, patch: Partial<Omit<CardData, 'id'>>) {
@@ -344,6 +380,7 @@ function exportDeck(deckId: string): DeckFile | null {
     id: deck.id,
     title: deck.title,
     ...(deck.description ? { description: deck.description } : {}),
+    color: deck.color,
     updatedAt: new Date().toISOString(),
     cards: deck.cards.map(c => ({
       id: c.id,
@@ -351,6 +388,7 @@ function exportDeck(deckId: string): DeckFile | null {
       back: c.back,
       ...(c.tags?.length ? { tags: c.tags } : {}),
       ...(c.source ? { source: c.source } : {}),
+      ...(c.note ? { note: c.note } : {}),
     })),
   }
 }
@@ -424,7 +462,7 @@ function importBackup(data: unknown): boolean {
   )
   state.overlays = Object.fromEntries(Object.entries(isObject(data.overlays) ? data.overlays : {}).map(([id, o]) => [id, normalizeOverlay(o)]))
   state.progress = (isObject(data.progress) ? data.progress : {}) as Record<string, Progress>
-  state.settings = { ...DEFAULT_SETTINGS, ...(isObject(data.settings) ? data.settings as Partial<Settings> : {}) }
+  state.settings = mergeSettings(isObject(data.settings) ? data.settings as Partial<Settings> : {})
   save.local()
   save.overlays()
   save.progress()
@@ -436,7 +474,7 @@ function clearAll() {
   state.localDecks = {}
   state.overlays = {}
   state.progress = {}
-  state.settings = { ...DEFAULT_SETTINGS }
+  state.settings = { ...DEFAULT_SETTINGS, exams: {} }
   for (const key of Object.values(STORAGE)) {
     try {
       localStorage.removeItem(key)
@@ -453,6 +491,7 @@ export function useMemora() {
     getDeck,
     createDeck,
     updateDeckMeta,
+    setExamDate,
     deleteDeck,
     resetDeckChanges,
     addCards,

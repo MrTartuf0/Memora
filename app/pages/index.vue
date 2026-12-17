@@ -1,22 +1,5 @@
 <script setup lang="ts">
-const { decks, deckStats, createDeck } = useMemora()
-
-const totals = computed(() => decks.value.reduce((acc, d) => {
-  const s = deckStats(d)
-  acc.due += s.due
-  acc.new += s.new
-  return acc
-}, { due: 0, new: 0 }))
-
-const summary = computed(() => {
-  const { due, new: fresh } = totals.value
-  if (!decks.value.length) return 'Nessun mazzo ancora. Importa delle carte o creane uno vuoto.'
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-  if (due && fresh) return `Da ripassare adesso: ${plural(due, 'carta', 'carte')}. Ne hai altre ${fresh} mai viste.`
-  if (due) return `Da ripassare adesso: ${plural(due, 'carta', 'carte')}.`
-  if (fresh) return `Niente da ripassare adesso. Hai ${plural(fresh, 'carta mai vista', 'carte mai viste')}.`
-  return 'Tutto ripassato. Le prossime carte tornano più avanti.'
-})
+const { decks, createDeck } = useMemora()
 
 const showNew = ref(false)
 const newTitle = ref('')
@@ -37,8 +20,8 @@ function create() {
 </script>
 
 <template>
-  <main class="page">
-    <header class="topbar home-bar">
+  <main class="page desk">
+    <header class="topbar desk-bar">
       <h1 class="brand">Memora</h1>
       <div class="topbar-actions">
         <NuxtLink to="/import" class="icon-btn" aria-label="Importa carte">
@@ -50,14 +33,17 @@ function create() {
       </div>
     </header>
 
-    <p class="lead today">{{ summary }}</p>
+    <div class="desk-top">
+      <DeskPencil class="desk-pencil-pos" />
+      <DailyNote class="desk-note" />
+    </div>
 
-    <section v-if="decks.length" class="deck-list" aria-label="Mazzi">
+    <section v-if="decks.length" class="desk-decks" aria-label="I tuoi mazzi">
       <DeckItem v-for="deck in decks" :key="deck.id" :deck="deck" />
     </section>
 
-    <div class="btn-row home-actions">
-      <button type="button" class="btn" @click="openNew">
+    <div class="desk-actions">
+      <button type="button" class="empty-slot" @click="openNew">
         <Icon name="plus" />
         Nuovo mazzo
       </button>
@@ -84,28 +70,71 @@ function create() {
 </template>
 
 <style scoped>
-.home-bar { margin-top: 10px; }
+.desk-bar { margin-top: 10px; }
 
 .brand {
   margin: 0;
   font-family: var(--font-print);
-  font-size: 2.125rem;
+  font-optical-sizing: auto;
+  font-size: 2.25rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   line-height: 1;
-  padding-bottom: 8px;
-  /* il nome scritto sulla riga rossa della scheda */
-  background: linear-gradient(var(--red), var(--red)) left bottom / 100% 2px no-repeat;
+  text-shadow: var(--desk-text-shadow);
 }
 
-.today { margin: 6px 0 26px; font-size: 1.0625rem; }
+/* il post-it e la matita con cui l'hai scritto */
+.desk-top {
+  position: relative;
+  margin: 6px 0 34px;
+}
+.desk-note {
+  position: relative;
+  z-index: 1;
+  margin: 0 10px 0 auto;
+}
+.desk-pencil-pos {
+  position: absolute;
+  z-index: 2;
+  left: 2px;
+  bottom: -6px;
+  width: min(44vw, 186px);
+  transform: rotate(-19deg);
+  transform-origin: 0 100%;
+  pointer-events: none;
+}
 
-.deck-list {
+.desk-decks {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 26px;
-  padding-right: 10px;
+  gap: 30px;
 }
 
-.home-actions { margin-top: 34px; }
+.desk-actions {
+  display: grid;
+  gap: 14px;
+  margin-top: 36px;
+}
+
+/* il posto vuoto sulla scrivania dove appoggiare un mazzo nuovo */
+.empty-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 76px;
+  border: 2px dashed color-mix(in srgb, var(--desk-ink) 35%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--desk-ink) 5%, transparent);
+  color: var(--desk-ink);
+  font-weight: 700;
+  text-shadow: var(--desk-text-shadow);
+  cursor: pointer;
+}
+.empty-slot svg { width: 22px; height: 22px; }
+.empty-slot:hover { background: color-mix(in srgb, var(--desk-ink) 8%, transparent); }
+
+@media (min-width: 560px) {
+  .desk-actions { grid-template-columns: 1fr 1fr; align-items: center; }
+}
 </style>

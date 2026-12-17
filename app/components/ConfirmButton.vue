@@ -29,8 +29,9 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <style scoped>
 .armed {
-  background: var(--red);
-  border-color: var(--red);
-  color: var(--paper);
+  --edge: color-mix(in srgb, var(--pen-red) 70%, #000);
+  background: var(--pen-red);
+  border-color: var(--pen-red);
+  color: #fff;
 }
 </style>

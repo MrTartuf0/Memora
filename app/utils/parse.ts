@@ -16,6 +16,7 @@ export interface ParsedCard {
   back: string
   tags?: string[]
   source?: string
+  note?: string
   id?: string
 }
 
@@ -74,6 +75,8 @@ function cardFromObject(o: unknown): ParsedCard | null {
   if (tags) card.tags = tags
   const source = pickString(obj, ['source', 'fonte'])
   if (source?.trim()) card.source = source.trim()
+  const note = pickString(obj, ['note', 'nota', 'postit', 'post-it', 'mnemonic'])
+  if (note?.trim()) card.note = note.trim()
   if (typeof obj.id === 'string' && obj.id.trim()) card.id = obj.id.trim()
   return card
 }

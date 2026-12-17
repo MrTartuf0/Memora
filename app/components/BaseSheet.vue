@@ -40,6 +40,6 @@ function onClick(e: MouseEvent) {
 </template>
 
 <style scoped>
-.sheet-close { color: var(--text); margin-right: -8px; }
-.sheet-close:hover { background: var(--paper-soft); }
+.sheet-close { color: var(--ink); margin-right: -8px; }
+.sheet-close:hover { background: color-mix(in srgb, var(--paper-edge) 50%, transparent); }
 </style>

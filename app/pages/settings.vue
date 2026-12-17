@@ -1,6 +1,15 @@
 <script setup lang="ts">
+import type { ThemePref } from '~/composables/useTheme'
+
 const store = useMemora()
 const { show } = useToast()
+const theme = useTheme()
+
+const THEMES: { value: ThemePref, label: string }[] = [
+  { value: 'auto', label: 'Automatico' },
+  { value: 'light', label: 'Chiaro' },
+  { value: 'dark', label: 'Scuro' },
+]
 
 useHead({ title: 'Impostazioni – Memora' })
 
@@ -50,10 +59,29 @@ const repoCount = computed(() => store.decks.value.filter(d => d.origin === 'rep
 <template>
   <main class="page">
     <nav class="topbar">
-      <NuxtLink to="/" class="back-link"><Icon name="back" />Mazzi</NuxtLink>
+      <NuxtLink to="/" class="back-link"><Icon name="back" />Scrivania</NuxtLink>
     </nav>
 
     <h1 class="page-title">Impostazioni</h1>
+
+    <section class="section panel">
+      <h2 id="aspetto" class="section-title">Aspetto</h2>
+      <div class="themes" role="radiogroup" aria-labelledby="aspetto">
+        <label v-for="t in THEMES" :key="t.value" class="theme">
+          <input
+            class="sr-only"
+            type="radio"
+            name="theme"
+            :value="t.value"
+            :checked="theme.pref.value === t.value"
+            @change="theme.set(t.value)"
+          >
+          <span class="theme-preview" :data-preview="t.value" aria-hidden="true"><span /></span>
+          <span class="theme-name">{{ t.label }}</span>
+        </label>
+      </div>
+      <p class="field-hint theme-hint">Chiaro è il tavolo alla luce del giorno, Scuro lo stesso tavolo la sera sotto la lampada. Automatico segue il telefono.</p>
+    </section>
 
     <section class="section panel">
       <h2 class="section-title">Studio</h2>
@@ -102,14 +130,71 @@ const repoCount = computed(() => store.decks.value.filter(d => d.origin === 'rep
 
 <style scoped>
 .panel {
-  padding: 16px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--paper) 62%, transparent);
-  color: var(--text);
+  padding: 18px 18px 20px;
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--lift-1);
 }
-.panel .field-hint { color: var(--text-soft); }
-.panel p { margin: 0 0 12px; }
+.panel .field-hint { color: var(--ink-soft); }
+.panel p { margin: 0 0 14px; }
 .panel code { font-family: var(--font-code); font-size: 0.9em; }
 .file-btn { cursor: pointer; }
-.hint { margin: 12px 0 0 !important; color: var(--text-soft); }
+.hint { margin: 14px 0 0 !important; color: var(--ink-soft); }
+
+/* tre anteprime del tavolo: il legno e la sua luce come appaiono davvero */
+.themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.theme { display: grid; justify-items: center; gap: 6px; cursor: pointer; }
+.theme-preview {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  background:
+    linear-gradient(118deg, rgba(255, 247, 226, 0.6), rgba(255, 236, 200, 0) 60%),
+    url('/wood-light.webp') 0 0 / 220px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+.theme-preview[data-preview='dark'] {
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 30%, rgba(255, 196, 120, 0.25), transparent 70%),
+    radial-gradient(ellipse 120% 100% at 50% 30%, transparent 40%, rgba(10, 6, 3, 0.7) 100%),
+    url('/wood-dark.webp') 0 0 / 220px;
+}
+.theme-preview[data-preview='auto'] {
+  background:
+    linear-gradient(135deg, transparent 50%, rgba(10, 6, 3, 0.25) 50%),
+    linear-gradient(135deg, transparent 50%, transparent 50%),
+    url('/wood-light.webp') 0 0 / 220px;
+}
+.theme-preview[data-preview='auto']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/wood-dark.webp') 0 0 / 220px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.theme-preview > span {
+  position: absolute;
+  z-index: 1;
+  left: 22%;
+  right: 22%;
+  top: 24%;
+  bottom: 18%;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, #fffdf8 30%, #d8414f 30% 34%, #fffdf8 34%);
+  box-shadow: 3px 5px 8px -3px rgba(60, 36, 12, 0.55);
+  transform: rotate(-3deg);
+}
+.theme-preview[data-preview='dark'] > span {
+  background: linear-gradient(to bottom, #f2e6cd 30%, #c9414a 30% 34%, #f2e6cd 34%);
+  box-shadow: 0 6px 10px -3px rgba(0, 0, 0, 0.7);
+}
+.theme-name { font-weight: 650; font-size: 0.95rem; }
+.theme input:checked + .theme-preview,
+.theme input:focus-visible + .theme-preview { outline: 3px solid var(--pen); outline-offset: 3px; }
+.theme input:checked ~ .theme-name { color: var(--pen); }
+.theme-hint { display: block; margin-top: 14px; }
 </style>

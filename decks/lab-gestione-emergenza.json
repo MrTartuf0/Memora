@@ -2,7 +2,8 @@
   "id": "lab-gestione-emergenza",
   "title": "Lab. Gestione dell'Emergenza",
   "description": "Le 66 domande dell'orale con le risposte riviste sulle dispense del corso (UniPG).",
-  "updatedAt": "2026-12-17T15:00:00.000Z",
+  "color": "orange",
+  "updatedAt": "2026-12-17T16:00:00.000Z",
   "cards": [
     {
       "id": "q01",
@@ -74,7 +75,8 @@
       "tags": [
         "risk-management"
       ],
-      "source": "Dispensa 1 (ISO 31000/31010)"
+      "source": "Dispensa 1 (ISO 31000/31010)",
+      "note": "Il treatment NON fa parte dell'assessment!"
     },
     {
       "id": "q09",
@@ -119,7 +121,8 @@
       "tags": [
         "risk-management"
       ],
-      "source": "Dispensa 1 (ISO 31000/31010)"
+      "source": "Dispensa 1 (ISO 31000/31010)",
+      "note": "likelihood = a parole\nprobability = numero tra 0 e 1"
     },
     {
       "id": "q14",
@@ -191,7 +194,8 @@
       "tags": [
         "piani"
       ],
-      "source": "Dispensa 4 (Disaster Recovery)"
+      "source": "Dispensa 4 (Disaster Recovery)",
+      "note": "Nella dispensa sono solo due: a caldo e a freddo"
     },
     {
       "id": "q22",
@@ -236,7 +240,8 @@
       "tags": [
         "minacce"
       ],
-      "source": "Dispensa 5 (Vulnerability Assessment)"
+      "source": "Dispensa 5 (Vulnerability Assessment)",
+      "note": "studio → armo → consegno → sfrutto → mi installo → comando → colpisco"
     },
     {
       "id": "q27",
@@ -299,7 +304,8 @@
       "tags": [
         "forensic"
       ],
-      "source": "Dispensa 6 (Digital Forensic)"
+      "source": "Dispensa 6 (Digital Forensic)",
+      "note": "P A S V G\nPer Avere Successo Verifica e Giustifica"
     },
     {
       "id": "q34",
@@ -308,7 +314,8 @@
       "tags": [
         "forensic"
       ],
-      "source": "Dispensa 6 (Digital Forensic)"
+      "source": "Dispensa 6 (Digital Forensic)",
+      "note": "DEFR = primo sul posto\nDES = specialista, anche in laboratorio"
     },
     {
       "id": "q35",
@@ -389,7 +396,8 @@
       "tags": [
         "windows"
       ],
-      "source": "Dispensa 6 (Digital Forensic)"
+      "source": "Dispensa 6 (Digital Forensic)",
+      "note": "Shim = compatibilità, non esecuzione"
     },
     {
       "id": "q44",
@@ -407,7 +415,8 @@
       "tags": [
         "windows"
       ],
-      "source": "Dispensa 6 (Digital Forensic)"
+      "source": "Dispensa 6 (Digital Forensic)",
+      "note": "Prefetch = prova che è stato ESEGUITO"
     },
     {
       "id": "q46",
@@ -434,7 +443,8 @@
       "tags": [
         "windows"
       ],
-      "source": "Dispensa 6 (Digital Forensic)"
+      "source": "Dispensa 6 (Digital Forensic)",
+      "note": "Amcache: il file c'era, ma non prova che sia stato eseguito"
     },
     {
       "id": "q49",
@@ -479,7 +489,8 @@
       "tags": [
         "strumenti"
       ],
-      "source": "Laboratori"
+      "source": "Laboratori",
+      "note": "senza SHA256 calcola lo SHA1!"
     },
     {
       "id": "q54",
@@ -506,7 +517,8 @@
       "tags": [
         "malware"
       ],
-      "source": "Dispensa 6 (Digital Forensic), Laboratori"
+      "source": "Dispensa 6 (Digital Forensic), Laboratori",
+      "note": "hollowing = nascondersi, non restare dopo il riavvio"
     },
     {
       "id": "q57",
@@ -533,7 +545,8 @@
       "tags": [
         "strumenti"
       ],
-      "source": "Laboratori"
+      "source": "Laboratori",
+      "note": "Esporta oggetti ≠ Segui flusso"
     },
     {
       "id": "q60",

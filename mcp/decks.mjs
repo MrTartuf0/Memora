@@ -4,6 +4,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,79}$/
+export const DECK_COLORS = ['yellow', 'pink', 'blue', 'green', 'orange', 'lilac', 'white']
 
 export function slugify(text) {
   return String(text)
@@ -48,6 +49,7 @@ function cleanCard(input, id) {
   const tags = cleanTags(input.tags)
   if (tags.length) card.tags = tags
   if (typeof input.source === 'string' && input.source.trim()) card.source = input.source.trim()
+  if (typeof input.note === 'string' && input.note.trim()) card.note = input.note.trim()
   return card
 }
 
@@ -93,6 +95,7 @@ export function createDeckStore(dir) {
       id: deck.id,
       title: deck.title,
       ...(deck.description ? { description: deck.description } : {}),
+      ...(DECK_COLORS.includes(deck.color) ? { color: deck.color } : {}),
       updatedAt: new Date().toISOString(),
       cards: deck.cards,
     }
@@ -114,8 +117,10 @@ export function createDeckStore(dir) {
           id,
           title: deck.title ?? id,
           description: deck.description ?? '',
+          color: deck.color ?? null,
           cards: deck.cards.length,
           withoutAnswer: deck.cards.filter(c => !String(c.back ?? '').trim()).length,
+          withNote: deck.cards.filter(c => String(c.note ?? '').trim()).length,
           tags,
         })
       }
@@ -126,7 +131,7 @@ export function createDeckStore(dir) {
     return result
   }
 
-  async function create({ title, description, id, cards = [] }) {
+  async function create({ title, description, id, color, cards = [] }) {
     const cleanTitle = String(title ?? '').trim()
     if (!cleanTitle) throw new Error('Serve un titolo per il mazzo.')
     const deckId = id ? String(id).trim() : slugify(cleanTitle)
@@ -135,7 +140,7 @@ export function createDeckStore(dir) {
     if ((await ids()).includes(deckId)) {
       throw new Error(`Esiste già un mazzo con id "${deckId}". Per aggiungere carte usa add_cards, oppure scegli un altro deck_id.`)
     }
-    const deck = { id: deckId, title: cleanTitle, description: description?.trim() || undefined, cards: [] }
+    const deck = { id: deckId, title: cleanTitle, description: description?.trim() || undefined, color: DECK_COLORS.includes(color) ? color : undefined, cards: [] }
     const seen = new Set()
     let skipped = 0
     for (const c of cards) {
@@ -189,6 +194,10 @@ export function createDeckStore(dir) {
       if (String(patch.source).trim()) card.source = String(patch.source).trim()
       else delete card.source
     }
+    if (patch.note !== undefined) {
+      if (String(patch.note).trim()) card.note = String(patch.note).trim()
+      else delete card.note
+    }
     await write(deck)
     return card
   }
@@ -203,8 +212,12 @@ export function createDeckStore(dir) {
     return { deleted, missing, total: deck.cards.length }
   }
 
-  async function updateDeck(id, { title, description }) {
+  async function updateDeck(id, { title, description, color }) {
     const deck = await read(id)
+    if (color !== undefined) {
+      if (!DECK_COLORS.includes(color)) throw new Error(`Colore non valido: usa uno tra ${DECK_COLORS.join(', ')}.`)
+      deck.color = color
+    }
     if (title !== undefined) {
       if (!String(title).trim()) throw new Error('Il titolo non può essere vuoto.')
       deck.title = String(title).trim()

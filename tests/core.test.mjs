@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseImport } from '../app/utils/parse.ts'
 import { renderMarkdown, plainText } from '../app/utils/markdown.ts'
-import { schedule, cardState, formatInterval, DAY, MINUTE } from '../app/utils/srs.ts'
+import { schedule, cardState, formatInterval, boxOf, DAY, MINUTE } from '../app/utils/srs.ts'
+import { daysUntil, countdown, toLocalInput } from '../app/utils/dates.ts'
 import { slugify, hashId, uniqueId, normalizeText, cleanTags } from '../app/utils/ids.ts'
 
 test('formato con domande numerate in grassetto e risposte rientrate', () => {
@@ -28,11 +29,12 @@ test('formato con domande numerate in grassetto e risposte rientrate', () => {
 })
 
 test('JSON mazzo e array con chiavi italiane', () => {
-  const deck = parseImport(JSON.stringify({ title: 'X', cards: [{ front: 'a', back: 'b', tags: ['T1', 't1'] }, { front: '' }] }))
+  const deck = parseImport(JSON.stringify({ title: 'X', cards: [{ front: 'a', back: 'b', tags: ['T1', 't1'], nota: ' trucco ' }, { front: '' }] }))
   assert.equal(deck.format, 'json')
   assert.equal(deck.title, 'X')
   assert.equal(deck.cards.length, 1)
   assert.deepEqual(deck.cards[0].tags, ['t1'])
+  assert.equal(deck.cards[0].note, 'trucco')
   const arr = parseImport(JSON.stringify([{ domanda: 'd', risposta: 'r' }]))
   assert.equal(arr.cards[0].front, 'd')
   assert.equal(arr.cards[0].back, 'r')
@@ -104,4 +106,26 @@ test('id e tag', () => {
   assert.equal(hashId('x'), hashId('x'))
   assert.equal(normalizeText('Cos’è la **ShimCache**?'), normalizeText('cos è la shimcache'))
   assert.deepEqual(cleanTags('Forensic, windows ,#Forensic, risk management'), ['forensic', 'windows', 'risk-management'])
+})
+
+test('scomparti dello schedario e date', () => {
+  const now = 1_000_000_000
+  assert.equal(boxOf(undefined), 0)
+  let p = schedule(undefined, 1, now)
+  assert.equal(boxOf(p), 1)
+  p = schedule(p, 3, now)
+  assert.equal(boxOf(p), 2)
+  p = schedule(p, 3, now)
+  assert.equal(boxOf(p), 2)
+  p = schedule(p, 3, now)
+  assert.equal(boxOf(p), 3)
+  p = schedule(p, 3, now)
+  assert.equal(boxOf(p), 4)
+  p = schedule(p, 3, now)
+  assert.equal(boxOf(p), 5)
+  const today = new Date(2026, 11, 17, 14, 0)
+  assert.equal(daysUntil(new Date(2026, 11, 21, 15, 0), today), 4)
+  assert.equal(countdown(new Date(2026, 11, 18, 9, 0), today), 'domani')
+  assert.equal(countdown(new Date(2026, 11, 17, 23, 0), today), 'oggi')
+  assert.equal(toLocalInput(new Date(2026, 11, 21, 15, 0).toISOString()), '2026-12-21T15:00')
 })

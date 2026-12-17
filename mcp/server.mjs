@@ -14,7 +14,7 @@ import { promisify } from 'node:util'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
-import { createDeckStore } from './decks.mjs'
+import { createDeckStore, DECK_COLORS } from './decks.mjs'
 
 const run = promisify(execFile)
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -27,6 +27,7 @@ Come scrivere carte che funzionano:
 - Risposta breve e completa, da dire a voce in 30-60 secondi: 1-6 righe.
 - Parole chiave in **grassetto** (nell'app diventano evidenziate), comandi e percorsi tra \`backtick\`, elenchi con "- " e passaggi con "1. ".
 - Indica in source da dove viene la risposta (es. "Dispensa 6, p. 12").
+- Usa note (un post-it scritto a mano sulla carta) solo per un trucco che aiuta a ricordare: un acronimo, una frase, la differenza con un concetto che si confonde. Massimo una riga o due.
 - Tag brevi, minuscoli, con i trattini (es. "risk-management").
 - Resta fedele al materiale che ti viene dato. Se una risposta non c'è nel materiale, dillo all'utente invece di inventarla.
 - Scrivi nella lingua del materiale.
@@ -56,7 +57,9 @@ const cardInput = z.object({
   back: z.string().describe('Risposta (markdown): **parole chiave**, `comandi`, elenchi con "- "'),
   tags: z.array(z.string()).optional().describe('Argomenti, minuscoli con trattini'),
   source: z.string().optional().describe('Fonte della risposta, es. "Dispensa 6, p. 12"'),
+  note: z.string().optional().describe('Post-it sulla carta: un trucco per ricordare (acronimo, differenza da non confondere). Breve.'),
 })
+const deckColor = z.enum(DECK_COLORS).describe('Colore del cartoncino del mazzo nell\'app')
 
 server.registerTool('list_decks', {
   title: 'Elenca i mazzi',
@@ -89,10 +92,11 @@ server.registerTool('create_deck', {
     title: z.string().min(1).describe('Nome del mazzo, es. "Reti di calcolatori"'),
     description: z.string().optional(),
     deck_id: z.string().optional().describe('Id voluto (minuscole, numeri, trattini)'),
+    color: deckColor.optional(),
     cards: z.array(cardInput).optional().describe('Carte iniziali'),
   },
-}, safely(async ({ title, description, deck_id, cards }) => {
-  const { deck, skipped } = await store.create({ title, description, id: deck_id, cards: cards ?? [] })
+}, safely(async ({ title, description, deck_id, color, cards }) => {
+  const { deck, skipped } = await store.create({ title, description, id: deck_id, color, cards: cards ?? [] })
   return text(`Creato il mazzo "${deck.title}" (id: ${deck.id}) con ${deck.cards.length} carte${skipped ? `; ${skipped} doppioni saltati` : ''}.\nFile: ${path.join(store.decksDir, `${deck.id}.json`)}`)
 }))
 
@@ -114,7 +118,7 @@ server.registerTool('add_cards', {
 
 server.registerTool('update_card', {
   title: 'Modifica una carta',
-  description: 'Modifica domanda, risposta, tag o fonte di una carta. Passa solo i campi da cambiare.',
+  description: 'Modifica domanda, risposta, tag, fonte o post-it di una carta. Passa solo i campi da cambiare.',
   inputSchema: {
     deck_id: deckId,
     card_id: z.string().describe('Id della carta (da get_deck)'),
@@ -122,6 +126,7 @@ server.registerTool('update_card', {
     back: z.string().optional(),
     tags: z.array(z.string()).optional().describe('Sostituisce i tag; lista vuota per toglierli'),
     source: z.string().optional().describe('Sostituisce la fonte; stringa vuota per toglierla'),
+    note: z.string().optional().describe('Sostituisce il post-it; stringa vuota per staccarlo'),
   },
 }, safely(async ({ deck_id, card_id, ...patch }) => {
   const card = await store.updateCard(deck_id, card_id, patch)
@@ -143,14 +148,15 @@ server.registerTool('delete_cards', {
 
 server.registerTool('update_deck', {
   title: 'Rinomina un mazzo',
-  description: 'Cambia titolo o descrizione di un mazzo (l\'id e il nome del file restano uguali).',
+  description: 'Cambia titolo, descrizione o colore di un mazzo (l\'id e il nome del file restano uguali).',
   inputSchema: {
     deck_id: deckId,
     title: z.string().optional(),
     description: z.string().optional(),
+    color: deckColor.optional(),
   },
-}, safely(async ({ deck_id, title, description }) => {
-  const deck = await store.updateDeck(deck_id, { title, description })
+}, safely(async ({ deck_id, title, description, color }) => {
+  const deck = await store.updateDeck(deck_id, { title, description, color })
   return text(`Mazzo "${deck.id}" aggiornato: ${deck.title}`)
 }))
 
@@ -209,7 +215,7 @@ server.registerPrompt('crea_flashcard', {
 ${istruzioni ? `\nRichieste: ${istruzioni}\n` : ''}
 1. Controlla con list_decks se c'è già un mazzo per questa materia.
 2. Individua i concetti da sapere per l'esame: se il materiale contiene domande d'esame, usale come domande delle carte.
-3. Scrivi le carte seguendo le regole del server (una carta un concetto, risposte brevi, parole chiave in grassetto, fonte indicata).
+3. Scrivi le carte seguendo le regole del server (una carta un concetto, risposte brevi, parole chiave in grassetto, fonte indicata). Dove c'è una trappola o un elenco da memorizzare, aggiungi un post-it (note) con un trucco per ricordare.
 4. Crea il mazzo (create_deck) o aggiungi le carte (add_cards), a blocchi di 20-30 carte.
 5. Fammi un riepilogo: quante carte, quali argomenti, e quali domande non hanno trovato risposta nel materiale.
 6. Chiedimi se pubblicare con publish_decks.`,

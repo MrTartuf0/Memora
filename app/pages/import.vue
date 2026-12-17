@@ -82,14 +82,14 @@ const EXAMPLES = [
 <template>
   <main class="page">
     <nav class="topbar">
-      <NuxtLink :to="presetDeck ? `/deck/${presetDeck}` : '/'" class="back-link"><Icon name="back" />{{ presetDeck ? 'Mazzo' : 'Mazzi' }}</NuxtLink>
+      <NuxtLink :to="presetDeck ? `/deck/${presetDeck}` : '/'" class="back-link"><Icon name="back" />{{ presetDeck ? 'Schedario' : 'Scrivania' }}</NuxtLink>
     </nav>
 
     <h1 class="page-title">Importa carte</h1>
     <p class="lead">Incolla le domande con le risposte o carica un file. Il formato lo riconosco da solo.</p>
 
-    <div class="field paste">
-      <label class="field-label" for="import-text">Testo</label>
+    <div class="field paste paper">
+      <label class="field-label" for="import-text">Incolla qui</label>
       <textarea
         id="import-text"
         v-model="text"
@@ -126,8 +126,8 @@ const EXAMPLES = [
           {{ parsed.emptyBacks }} {{ parsed.emptyBacks === 1 ? 'carta non ha' : 'carte non hanno' }} la risposta: le importo lo stesso e le completi dopo.
         </p>
 
-        <ol class="preview paper">
-          <li v-for="(c, i) in preview" :key="i">
+        <ol class="preview">
+          <li v-for="(c, i) in preview" :key="i" class="pv-card">
             <p class="pv-front">{{ plainText(c.front) }}</p>
             <p v-if="c.back.trim()" class="pv-back">{{ plainText(c.back) }}</p>
             <p v-else class="pv-back pv-missing">Senza risposta</p>
@@ -137,8 +137,8 @@ const EXAMPLES = [
           </li>
         </ol>
 
-        <fieldset class="target">
-          <legend class="field-label">Dove le metto?</legend>
+        <div class="target paper" role="radiogroup" aria-labelledby="target-label">
+          <p id="target-label" class="field-label target-label">Dove le metto?</p>
           <label class="radio">
             <input v-model="target" type="radio" value="new">
             <span>In un nuovo mazzo</span>
@@ -163,7 +163,7 @@ const EXAMPLES = [
               <span>Salta le domande che sono già nel mazzo</span>
             </label>
           </template>
-        </fieldset>
+        </div>
 
         <button type="button" class="btn btn-primary btn-big btn-block" :disabled="!canImport" @click="doImport">
           Importa {{ parsed.cards.length }} {{ parsed.cards.length === 1 ? 'carta' : 'carte' }}
@@ -171,7 +171,7 @@ const EXAMPLES = [
       </template>
     </section>
 
-    <details class="formats">
+    <details class="formats paper">
       <summary>Quali formati riconosco</summary>
       <div v-for="ex in EXAMPLES" :key="ex.name" class="format">
         <p class="format-name">{{ ex.name }}</p>
@@ -186,59 +186,59 @@ const EXAMPLES = [
 </template>
 
 <style scoped>
-.paste { margin-top: 20px; }
-.paste .field-label { color: var(--desk-text); }
+.paste { margin-top: 22px; padding: 16px; }
 .paste-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .file-btn { cursor: pointer; }
-.file-name { color: var(--desk-text-soft); }
+.file-name { color: var(--ink-soft); }
 
-.result { display: grid; gap: 14px; margin-top: 10px; }
-.found { display: grid; gap: 2px; margin: 0; }
-.found strong { font-size: 1.125rem; }
+.result { display: grid; gap: 16px; margin-top: 18px; }
+.found { display: grid; gap: 2px; margin: 0; text-shadow: var(--desk-text-shadow); }
+.found strong { font-size: 1.15rem; }
+.found .muted { color: var(--desk-ink-soft); font-weight: 600; }
 
-.preview { list-style: none; margin: 0; padding: 4px 0; }
-.preview li { padding: 10px 16px; }
-.preview li + li { border-top: 1px solid var(--rule); }
-.pv-front { margin: 0; font-weight: 700; }
-.pv-back {
-  margin: 2px 0 0;
+/* l'anteprima: le prime schede, una sull'altra */
+.preview { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pv-card {
+  padding: 10px 14px 12px;
+  border-radius: 3px;
+  background: var(--paper);
   color: var(--ink);
+  box-shadow: var(--lift-1);
+  border-top: 2px solid var(--paper-rule);
+}
+.pv-front { margin: 0; font-family: var(--font-print); font-weight: 650; line-height: 1.35; }
+.pv-back {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-family: var(--font-print);
+  font-size: 0.95rem;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.pv-missing { color: var(--red); font-style: italic; }
-.pv-more { color: var(--text-faint); }
+.pv-missing { color: var(--pen-red); font-style: italic; }
+.pv-more { padding: 4px 2px; color: var(--desk-ink); font-weight: 600; text-shadow: var(--desk-text-shadow); }
 
 .target {
-  border: 0;
   margin: 0;
-  padding: 14px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--paper) 62%, transparent);
-  color: var(--text);
+  padding: 14px 16px;
+  border: 0;
 }
-.target legend { float: left; width: 100%; margin-bottom: 8px; }
+.target-label { margin: 0 0 4px; }
 .radio, .check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
-.radio input, .check input { width: 20px; height: 20px; accent-color: var(--ink); }
+.radio input, .check input { width: 20px; height: 20px; accent-color: var(--pen); }
 .radio.disabled { opacity: 0.5; }
 .nested { margin: 0 0 8px 30px; }
 
-.formats {
-  margin-top: 32px;
-  padding: 14px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--paper) 62%, transparent);
-  color: var(--text);
-}
+.formats { margin-top: 34px; padding: 14px 16px; }
 .formats summary { font-weight: 700; cursor: pointer; min-height: 32px; }
 .format-name { margin: 14px 0 4px; font-weight: 650; }
 .formats pre {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--paper);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper-edge) 45%, transparent);
   font-family: var(--font-code);
   font-size: 0.82rem;
   white-space: pre-wrap;

@@ -5,9 +5,9 @@ const { state } = useMemora()
 
 <template>
   <div aria-live="polite" aria-atomic="true">
-    <Transition name="next">
-      <p v-if="toast.message" :key="toast.key" class="toast">{{ toast.message }}</p>
+    <Transition name="drop">
+      <PostIt v-if="toast.message" :key="toast.key" class="toast" :tilt="-1.5">{{ toast.message }}</PostIt>
     </Transition>
-    <p v-if="state.storageError" class="toast" role="alert">{{ state.storageError }}</p>
+    <PostIt v-if="state.storageError" class="toast" color="pink" :tilt="1" role="alert">{{ state.storageError }}</PostIt>
   </div>
 </template>

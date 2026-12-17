@@ -22,7 +22,7 @@ const MODE_TITLE: Record<StudyMode, string> = {
 
 useHead(() => ({ title: `${MODE_TITLE[mode.value]} – Memora` }))
 
-// ---- coda della sessione ----
+// ---- la pila della sessione ----
 const queue = ref<string[]>([])
 const total = ref(0)
 const done = ref(0)
@@ -76,8 +76,13 @@ const current = computed(() => {
   const id = queue.value[0]
   return id ? deck.value?.cards.find(c => c.id === id) : undefined
 })
+const currentNumber = computed(() => (current.value && deck.value ? deck.value.cards.indexOf(current.value) + 1 : undefined))
+const currentTagIndex = computed(() => {
+  const t = current.value?.tags?.[0]
+  return t && deck.value ? deck.value.tags.indexOf(t) : -1
+})
 
-// se la carta corrente viene eliminata, la tolgo dalla coda
+// se la carta corrente viene eliminata, la tolgo dalla pila
 watch(current, (card) => {
   if (!card && queue.value.length && deck.value) {
     const ids = new Set(deck.value.cards.map(c => c.id))
@@ -87,6 +92,17 @@ watch(current, (card) => {
 
 const finished = computed(() => started.value && !queue.value.length)
 const reviewed = computed(() => results[1] + results[2] + results[3] + results[4])
+
+// le carte ancora da girare si vedono sotto quella in mano
+const pileLayers = computed(() => {
+  const rest = queue.value.length - 1
+  return rest > 15 ? 3 : rest > 4 ? 2 : rest > 0 ? 1 : 0
+})
+const PILE_POSE = [
+  'translate(7px, 8px) rotate(1.6deg)',
+  'translate(-5px, 13px) rotate(-1.4deg)',
+  'translate(10px, 18px) rotate(2.4deg)',
+]
 
 const hints = computed(() => {
   if (!current.value) return null
@@ -128,7 +144,7 @@ const GRADES: { grade: Grade, label: string }[] = [
   { grade: 4, label: 'Facile' },
 ]
 
-// ---- altre carte nuove a fine sessione ----
+// ---- fine sessione ----
 const moreNew = computed(() => {
   if (mode.value !== 'srs') return 0
   return scopedCards().filter(c => !store.progressOf(deckId.value, c.id)).length
@@ -139,13 +155,22 @@ const retryLink = computed(() => ({
   query: { mode: 'retry', ids: missed.value.join(','), ...(tag.value ? { tag: tag.value } : {}) },
 }))
 
-// ---- modifica al volo ----
+// ---- modifiche al volo ----
 const editorOpen = ref(false)
-function onSave(patch: { front: string, back: string, tags: string[], source: string }) {
+const noteOpen = ref(false)
+
+function onSave(patch: { front: string, back: string, tags: string[], source: string, note: string }) {
   if (!current.value) return
   store.updateCard(deckId.value, current.value.id, patch)
   editorOpen.value = false
   show('Carta salvata')
+}
+function onSaveNote(text: string) {
+  if (!current.value) return
+  const had = !!current.value.note
+  store.updateCard(deckId.value, current.value.id, { note: text })
+  noteOpen.value = false
+  show(text.trim() ? 'Post-it attaccato' : had ? 'Post-it staccato' : 'Niente da attaccare')
 }
 function onDelete() {
   if (!current.value) return
@@ -160,7 +185,7 @@ function onDelete() {
 
 // ---- tastiera (computer) ----
 function onKey(e: KeyboardEvent) {
-  if (editorOpen.value || e.metaKey || e.ctrlKey || e.altKey) return
+  if (editorOpen.value || noteOpen.value || e.metaKey || e.ctrlKey || e.altKey) return
   const target = e.target as HTMLElement | null
   if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
   if (!flipped.value && (e.key === ' ' || e.key === 'Enter')) {
@@ -179,56 +204,60 @@ function onKey(e: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
-const progressPct = computed(() => (total.value ? Math.round((done.value / total.value) * 100) : 0))
+const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value ? { tag: tag.value } : {} }))
 </script>
 
 <template>
   <main class="study">
     <header class="study-bar">
-      <NuxtLink :to="{ path: `/deck/${deckId}`, query: tag ? { tag } : {} }" class="icon-btn" aria-label="Chiudi la sessione">
+      <NuxtLink :to="backTo" class="icon-btn" aria-label="Chiudi la sessione">
         <Icon name="close" />
       </NuxtLink>
       <div class="study-title">
-        <span class="study-mode">{{ MODE_TITLE[mode] }}<template v-if="tag">, {{ tag }}</template></span>
-        <span v-if="!finished && total" class="study-count"><span class="num">{{ queue.length }}</span> {{ queue.length === 1 ? 'rimasta' : 'rimaste' }}</span>
+        <span class="study-mode">{{ MODE_TITLE[mode] }}<template v-if="tag">: {{ tag }}</template></span>
+        <span v-if="!finished && total" class="study-count">{{ queue.length }} {{ queue.length === 1 ? 'carta nella pila' : 'carte nella pila' }}</span>
       </div>
-      <button
-        type="button"
-        class="icon-btn"
-        :disabled="!current"
-        aria-label="Modifica questa carta"
-        @click="editorOpen = true"
-      >
+      <button type="button" class="icon-btn" :disabled="!current" aria-label="Modifica questa carta" @click="editorOpen = true">
         <Icon name="edit" />
       </button>
     </header>
-    <div class="study-progress" role="progressbar" :aria-valuenow="progressPct" aria-valuemin="0" aria-valuemax="100" aria-label="Avanzamento">
-      <span :style="{ width: `${progressPct}%` }" />
-    </div>
 
     <template v-if="!deck">
       <section class="study-end">
         <h1 class="page-title">Mazzo non trovato</h1>
-        <p><NuxtLink to="/" class="btn btn-primary">Vai ai mazzi</NuxtLink></p>
+        <p><NuxtLink to="/" class="btn btn-primary">Vai alla scrivania</NuxtLink></p>
       </section>
     </template>
 
     <template v-else-if="current">
       <section class="study-card">
-        <Transition name="next" mode="out-in">
-          <FlashCard
-            :key="`${current.id}-${reviewed}`"
-            :card="current"
-            :flipped="flipped"
-            :label="deck.title"
-            @flip="flip"
+        <div class="hand">
+          <span
+            v-for="n in pileLayers"
+            :key="n"
+            class="pile-layer"
+            :style="{ transform: PILE_POSE[n - 1], zIndex: -n, '--deck': `var(--deck-${deck.color})` }"
+            aria-hidden="true"
           />
-        </Transition>
+          <Transition name="next" mode="out-in">
+            <FlashCard
+              :key="`${current.id}-${reviewed}`"
+              :card="current"
+              :flipped="flipped"
+              :label="deck.title"
+              :number="currentNumber"
+              :color="deck.color"
+              :tag-index="currentTagIndex"
+              @flip="flip"
+              @note="noteOpen = true"
+            />
+          </Transition>
+        </div>
       </section>
 
       <footer class="study-actions">
         <button v-if="!flipped" type="button" class="btn btn-primary btn-big btn-block" @click="flip">
-          Mostra risposta
+          Gira la carta
         </button>
         <div v-else class="grades" role="group" aria-label="Quanto la sapevi?">
           <button
@@ -248,15 +277,16 @@ const progressPct = computed(() => (total.value ? Math.round((done.value / total
 
     <section v-else-if="started" class="study-end">
       <template v-if="reviewed">
-        <h1 class="page-title">Sessione finita</h1>
+        <h1 class="page-title">Pila finita</h1>
         <p class="lead">
           Hai ripassato {{ done }} {{ done === 1 ? 'carta' : 'carte' }}.
           <template v-if="missed.length">{{ missed.length }} {{ missed.length === 1 ? 'ti ha dato problemi' : 'ti hanno dato problemi' }}.</template>
           <template v-else>Nessun errore.</template>
         </p>
         <ul class="tally">
-          <li v-for="g in GRADES" :key="g.grade" :data-grade="g.grade">
-            <strong class="num">{{ results[g.grade] }}</strong> {{ g.label }}
+          <li v-for="g in GRADES" :key="g.grade" class="grade" :data-grade="g.grade">
+            <strong>{{ results[g.grade] }}</strong>
+            <span class="grade-label">{{ g.label }}</span>
           </li>
         </ul>
       </template>
@@ -274,7 +304,7 @@ const progressPct = computed(() => (total.value ? Math.round((done.value / total
           {{ missed.length === 1 ? 'Ripassa quella sbagliata' : `Ripassa le ${missed.length} sbagliate` }}
         </NuxtLink>
         <button v-if="moreNew" type="button" class="btn btn-block" @click="buildQueue">
-          Continua con altre carte nuove ({{ moreNew }})
+          Prendi altre carte nuove ({{ moreNew }})
         </button>
         <NuxtLink
           v-if="mode === 'srs' && !reviewed"
@@ -284,23 +314,41 @@ const progressPct = computed(() => (total.value ? Math.round((done.value / total
           Ripassa tutto
         </NuxtLink>
         <NuxtLink class="btn btn-block" :to="{ path: `/deck/${deckId}/exam`, query: tag ? { tag } : {} }">Simulazione orale</NuxtLink>
-        <NuxtLink class="btn btn-block" :to="{ path: `/deck/${deckId}`, query: tag ? { tag } : {} }">Torna al mazzo</NuxtLink>
+        <NuxtLink class="btn btn-block" :to="backTo">Torna allo schedario</NuxtLink>
       </div>
     </section>
 
-    <CardEditor
-      v-if="deck"
-      :open="editorOpen"
-      :card="current ?? null"
-      :deck-tags="deck.tags"
-      @save="onSave"
-      @delete="onDelete"
-      @close="editorOpen = false"
-    />
+    <template v-if="deck">
+      <CardEditor
+        :open="editorOpen"
+        :card="current ?? null"
+        :deck-tags="deck.tags"
+        @save="onSave"
+        @delete="onDelete"
+        @close="editorOpen = false"
+      />
+      <NoteEditor :open="noteOpen" :note="current?.note" @save="onSaveNote" @close="noteOpen = false" />
+    </template>
   </main>
 </template>
 
 <style scoped>
+.hand {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+}
+
+/* la pila di carte ancora da studiare, sotto quella in mano */
+.pile-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--paper) 80%, var(--deck));
+  box-shadow: var(--lift-1);
+  transition: transform 0.3s ease;
+}
+
 .grades {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -308,13 +356,15 @@ const progressPct = computed(() => (total.value ? Math.round((done.value / total
 }
 
 .study-end { padding: 24px 0 calc(var(--safe-bottom) + 32px); overflow-y: auto; }
+
 .tally {
   list-style: none;
   padding: 0;
-  margin: 18px 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
+  margin: 20px 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
 }
-.tally strong { font-size: 1.25rem; }
+.tally .grade { cursor: default; box-shadow: var(--lift-1); }
+.tally strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 </style>

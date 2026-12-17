@@ -45,8 +45,9 @@ test('server MCP: strumenti, mazzi e pubblicazione', async () => {
 
     r = await client.callTool({ name: 'create_deck', arguments: {
       title: 'Reti di Calcolatori',
+      color: 'green',
       cards: [
-        { front: 'Cos\'è TCP?', back: 'Protocollo **affidabile**', tags: ['Trasporto'] },
+        { front: 'Cos\'è TCP?', back: 'Protocollo **affidabile**', tags: ['Trasporto'], note: 'TCP = telefonata' },
         { front: 'cos è tcp', back: 'doppione' },
         { front: 'Cos\'è UDP?', back: '' },
       ],
@@ -70,10 +71,16 @@ test('server MCP: strumenti, mazzi e pubblicazione', async () => {
     const deck = JSON.parse(textOf(r))
     assert.equal(deck.cards.length, 3)
     assert.deepEqual(deck.cards[0].tags, ['trasporto'])
+    assert.equal(deck.cards[0].note, 'TCP = telefonata')
+    assert.equal(deck.color, 'green')
     const udp = deck.cards.find(c => c.front.includes('UDP'))
 
-    r = await client.callTool({ name: 'update_card', arguments: { deck_id: 'reti-di-calcolatori', card_id: udp.id, back: 'Senza connessione', tags: ['trasporto'] } })
+    r = await client.callTool({ name: 'update_card', arguments: { deck_id: 'reti-di-calcolatori', card_id: udp.id, back: 'Senza connessione', tags: ['trasporto'], note: 'UDP = cartolina' } })
     assert.ok(!r.isError, textOf(r))
+    assert.equal(JSON.parse(textOf(r)).updated.note, 'UDP = cartolina')
+
+    r = await client.callTool({ name: 'update_deck', arguments: { deck_id: 'reti-di-calcolatori', color: 'viola' } })
+    assert.ok(r.isError)
 
     r = await client.callTool({ name: 'get_deck', arguments: { deck_id: 'reti-di-calcolatori', tag: 'trasporto' } })
     assert.equal(JSON.parse(textOf(r)).cards.length, 2)
@@ -83,8 +90,8 @@ test('server MCP: strumenti, mazzi e pubblicazione', async () => {
     assert.match(textOf(r), /Eliminate 1 carte/)
     assert.match(textOf(r), /Non trovate: nope/)
 
-    r = await client.callTool({ name: 'update_deck', arguments: { deck_id: 'reti-di-calcolatori', description: 'Esame di giugno' } })
-    assert.ok(!r.isError)
+    r = await client.callTool({ name: 'update_deck', arguments: { deck_id: 'reti-di-calcolatori', description: 'Esame di giugno', color: 'lilac' } })
+    assert.ok(!r.isError, textOf(r))
 
     // id pericolosi rifiutati
     r = await client.callTool({ name: 'get_deck', arguments: { deck_id: '../package' } })
@@ -93,6 +100,7 @@ test('server MCP: strumenti, mazzi e pubblicazione', async () => {
 
     const file = JSON.parse(readFileSync(path.join(repo.decks, 'reti-di-calcolatori.json'), 'utf8'))
     assert.equal(file.description, 'Esame di giugno')
+    assert.equal(file.color, 'lilac')
     assert.equal(file.cards.length, 2)
 
     r = await client.callTool({ name: 'list_decks', arguments: {} })

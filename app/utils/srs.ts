@@ -1,4 +1,4 @@
-import type { CardState, Grade, Progress } from './types'
+import type { Box, CardState, Grade, Progress } from './types'
 
 export const MINUTE = 60_000
 export const HOUR = 60 * MINUTE
@@ -93,4 +93,26 @@ export function shuffle<T>(items: readonly T[], random: () => number = Math.rand
     ;[a[i], a[j]] = [a[j]!, a[i]!]
   }
   return a
+}
+
+/**
+ * Scomparto dello schedario (metodo Leitner) in base all'intervallo:
+ * le carte avanzano di uno scomparto ogni volta che le sai e tornano nel primo quando le sbagli.
+ */
+export function boxOf(p: Progress | undefined): Box {
+  if (!p) return 0
+  if (p.interval < 1) return 1
+  if (p.interval < 3) return 2
+  if (p.interval < 8) return 3
+  if (p.interval < 21) return 4
+  return 5
+}
+
+export const BOX_HINTS: Record<Box, string> = {
+  0: 'mai viste',
+  1: 'da rivedere presto',
+  2: 'tornano in 1-2 giorni',
+  3: 'tornano in pochi giorni',
+  4: 'tornano in 1-3 settimane',
+  5: 'tornano più avanti',
 }
