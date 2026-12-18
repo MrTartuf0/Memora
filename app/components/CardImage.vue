@@ -62,7 +62,10 @@ const label = computed(() => props.image.caption
   width: 86px;
   height: 24px;
   margin-left: -43px;
-  background: var(--tape);
+  /* nastro washi: il colore del mazzo, semitrasparente, a righine */
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.3) 0 4px, transparent 4px 9px),
+    color-mix(in srgb, var(--deck, var(--tape)) 60%, transparent);
   box-shadow: 0 1px 1px rgba(60, 40, 10, 0.12);
   transform: rotate(-2.5deg);
   clip-path: polygon(0 6%, 4% 0, 9% 10%, 14% 2%, 20% 8%, 100% 0, 97% 22%, 100% 46%, 96% 70%, 100% 96%, 92% 90%, 86% 100%, 80% 92%, 0 100%, 3% 74%, 0 50%, 4% 28%);

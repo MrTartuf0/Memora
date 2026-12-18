@@ -41,7 +41,7 @@ const stats = computed(() => {
 const toStudy = computed(() => stats.value.due + Math.min(stats.value.new, store.state.settings.newPerSession))
 
 // ---- esame ----
-const examIso = computed(() => store.state.settings.exams[deckId.value])
+const examIso = computed(() => store.examOf(deckId.value) ?? undefined)
 const examDate = computed(() => (examIso.value ? new Date(examIso.value) : null))
 const examAhead = computed(() => !!store.deadlineOf(deckId.value, now.value))
 
@@ -332,16 +332,29 @@ function removeDeck() {
 </template>
 
 <style scoped>
-/* l'etichetta del mazzo: un cartoncino del suo colore con il titolo stampato */
+/* l'etichetta del mazzo: una scheda avorio, con un pezzo di nastro washi del colore del mazzo */
 .deck-label {
   position: relative;
-  padding: 16px 18px 16px 22px;
-  border-radius: 3px;
-  background:
-    linear-gradient(90deg, var(--deck) 0 8px, transparent 8px),
-    var(--paper);
+  margin-top: 8px;
+  padding: 22px 18px 16px 21px;
+  border-radius: 6px;
+  background: var(--paper);
   color: var(--ink);
   box-shadow: var(--lift-1);
+}
+.deck-label::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 18px;
+  width: 112px;
+  height: 25px;
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.32) 0 4px, transparent 4px 9px),
+    color-mix(in srgb, var(--deck) 72%, transparent);
+  box-shadow: 0 1px 1px rgba(60, 40, 10, 0.14);
+  transform: rotate(-2.5deg);
+  clip-path: polygon(0 8%, 5% 0, 10% 9%, 16% 1%, 22% 7%, 100% 0, 96% 24%, 100% 50%, 95% 76%, 100% 100%, 90% 92%, 84% 100%, 0 100%, 4% 72%, 0 46%, 5% 24%);
 }
 .deck-title {
   margin: 0;
@@ -363,7 +376,7 @@ function removeDeck() {
 .box-legend {
   margin: 14px 0 0;
   padding: 10px 14px;
-  border-radius: 2px;
+  border-radius: 4px;
   background: var(--paper);
   color: var(--ink-soft);
   box-shadow: var(--lift-1);
@@ -375,18 +388,20 @@ function removeDeck() {
 
 .modes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .mode {
-  --strip: var(--pen);
+  --strip: var(--mild-blue);
   display: grid;
   gap: 1px;
-  padding: 12px 14px 12px 18px;
-  border-radius: 3px;
-  background: var(--paper);
+  padding: 12px 14px 12px 22px;
+  border-radius: 2px 6px 6px 2px;
+  background:
+    linear-gradient(90deg, var(--strip) 0 9px, transparent 9px),
+    var(--paper);
   color: var(--ink);
-  box-shadow: var(--lift-1), inset 5px 0 0 var(--strip);
+  box-shadow: var(--lift-1);
   text-decoration: none;
 }
-.mode[data-kind='hard'] { --strip: var(--pen-red); }
-.mode[data-kind='exam'] { --strip: var(--marker-solid); }
+.mode[data-kind='hard'] { --strip: var(--mild-pink); }
+.mode[data-kind='exam'] { --strip: var(--mild-yellow); }
 a.mode:active { transform: translateY(1px); }
 .mode-name { font-weight: 700; }
 .mode-desc { font-size: 0.9rem; color: var(--ink-soft); }
@@ -400,15 +415,13 @@ a.mode:active { transform: translateY(1px); }
 
 .filter-line { margin: 10px 0 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
-/* l'indice: un foglio a righe con i numeri delle carte nel margine */
+/* l'indice: un foglio avorio, le voci separate da file di puntini */
 .index {
   list-style: none;
   margin: 14px 0 0;
   padding: 4px 0;
-  /* il margine rosso, continuo come su un foglio */
-  background-image: linear-gradient(90deg, transparent calc(2.4rem + 3px), color-mix(in srgb, var(--paper-rule) 70%, transparent) calc(2.4rem + 3px), color-mix(in srgb, var(--paper-rule) 70%, transparent) calc(2.4rem + 5px), transparent calc(2.4rem + 5px));
 }
-.index li + li { border-top: 1px solid var(--paper-line); }
+.index li + li { border-top: 2px dotted color-mix(in srgb, var(--dot) 85%, transparent); }
 .index-row {
   display: grid;
   grid-template-columns: 2.4rem 1fr auto;
@@ -460,12 +473,13 @@ a.mode:active { transform: translateY(1px); }
 .colors { border: 0; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 10px; }
 .colors legend { width: 100%; margin-bottom: 8px; }
 .swatch { display: grid; justify-items: center; gap: 4px; cursor: pointer; font-size: 0.8rem; }
+/* i colori sono bollini adesivi, come quello stampato sulle schede */
 .swatch-card {
-  width: 44px;
-  height: 32px;
-  border-radius: 2px;
-  background: linear-gradient(to bottom, var(--deck) 9px, var(--paper-rule) 9px 11px, var(--deck) 11px);
-  box-shadow: var(--lift-1);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--deck) 60%, #fff), var(--deck) 62%);
+  box-shadow: 0 1px 2px rgba(40, 30, 15, 0.35);
 }
 .swatch input:checked + .swatch-card { outline: 3px solid var(--pen); outline-offset: 2px; }
 .swatch input:focus-visible + .swatch-card { outline: 3px solid var(--pen); outline-offset: 2px; }

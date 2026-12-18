@@ -9,7 +9,7 @@
  *            MEMORA_IMAGES_DIR = cartella delle immagini (predefinita: ../public/images)
  */
 import path from 'node:path'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -23,28 +23,8 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const decksDir = process.env.MEMORA_DECKS_DIR || path.join(here, '..', 'decks')
 const store = createDeckStore(decksDir, { imagesDir: process.env.MEMORA_IMAGES_DIR || path.join(decksDir, '..', 'public', 'images') })
 
-const GUIDE = `Memora è un'app di flashcard. I mazzi sono file JSON nella cartella decks/ della repo: ogni carta ha una domanda (front) e una risposta (back) in markdown.
-
-Come scrivere carte che funzionano:
-- Una carta, un concetto. La domanda è formulata come la farebbe il docente all'esame.
-- Risposta breve e completa, da dire a voce in 30-60 secondi: 1-6 righe.
-- Parole chiave in **grassetto** (nell'app diventano evidenziate), comandi e percorsi tra \`backtick\`, elenchi con "- " e passaggi con "1. ".
-- Indica in source da dove viene la risposta (es. "Dispensa 6, p. 12").
-- Usa note (un post-it scritto a mano sulla carta) solo per un trucco che aiuta a ricordare: un acronimo, una frase, la differenza con un concetto che si confonde. Massimo una riga o due.
-- Tag brevi, minuscoli, con i trattini (es. "risk-management").
-- Resta fedele al materiale che ti viene dato. Se una risposta non c'è nel materiale, dillo all'utente invece di inventarla.
-- Scrivi nella lingua del materiale.
-
-Immagini (parole + immagine si ricordano meglio della sola parola):
-- Aggiungi un'immagine quando la risposta è un processo, un ciclo, una sequenza, una gerarchia, un confronto o una linea del tempo. Non serve per definizioni brevi.
-- attach_image attacca a una carta un file del computer (es. lo screenshot di una slide), un'immagine da un indirizzo https oppure uno schema SVG scritto da te. Il file finisce in public/images/<mazzo>/ e viene pubblicato con publish_decks.
-- Schemi SVG: viewBox largo 600, sfondo bianco, linee e testo #23201b, testo di almeno 22 px con font-family sans-serif. Scrivi le parole chiave in rosso #fa0a32: nell'app il "foglio rosso" le nasconde e lo studente prova a ricordarle guardando la struttura dello schema.
-- Lo schema dice le stesse cose della risposta, organizzate nello spazio: non aggiungere fatti nuovi. Niente script, link o immagini esterne dentro l'SVG.
-- side "front" mette l'immagine sul fronte come indizio (solo se non rivela la risposta); di norma va sul retro.
-
-Prima di creare un mazzo controlla con list_decks se esiste già; per aggiungere carte a un mazzo esistente usa add_cards (i doppioni vengono saltati).
-Un mazzo esportato dall'app (con le foto fatte dal telefono) si porta nella repo con import_deck_file.
-Dopo le modifiche, publish_decks fa commit e push di decks/ e public/images/: Netlify ripubblica l'app e le carte arrivano sul telefono.`
+// la guida completa sta in mcp/GUIDA.md: la leggono il client (istruzioni del server), get_guide e chi lavora nella repo
+const GUIDE = readFileSync(path.join(here, 'GUIDA.md'), 'utf8')
 
 const server = new McpServer(
   { name: 'memora', version: '0.1.0' },
@@ -77,6 +57,13 @@ const cardInput = z.object({
   image: imageInput.optional(),
 })
 const deckColor = z.enum(DECK_COLORS).describe('Colore del cartoncino del mazzo nell\'app')
+const examDate = z.string().describe('Data e ora dell\'esame, es. "2026-12-21T15:00" (ora locale). Sul telefono compare il conto alla rovescia e nessuna carta viene rimandata a dopo l\'esame.')
+
+server.registerTool('get_guide', {
+  title: 'Guida per creare i mazzi',
+  description: 'Restituisce la guida completa di Memora: flusso di lavoro, formato delle carte, regole di scrittura, stile degli schemi, pubblicazione. Leggila prima di creare o correggere carte, se non l\'hai già ricevuta nelle istruzioni del server.',
+  annotations: { readOnlyHint: true },
+}, safely(async () => text(GUIDE)))
 
 server.registerTool('list_decks', {
   title: 'Elenca i mazzi',
@@ -110,10 +97,11 @@ server.registerTool('create_deck', {
     description: z.string().optional(),
     deck_id: z.string().optional().describe('Id voluto (minuscole, numeri, trattini)'),
     color: deckColor.optional(),
+    exam_date: examDate.optional(),
     cards: z.array(cardInput).optional().describe('Carte iniziali'),
   },
-}, safely(async ({ title, description, deck_id, color, cards }) => {
-  const { deck, skipped } = await store.create({ title, description, id: deck_id, color, cards: cards ?? [] })
+}, safely(async ({ title, description, deck_id, color, exam_date, cards }) => {
+  const { deck, skipped } = await store.create({ title, description, id: deck_id, color, examDate: exam_date, cards: cards ?? [] })
   return text(`Creato il mazzo "${deck.title}" (id: ${deck.id}) con ${deck.cards.length} carte${skipped ? `; ${skipped} doppioni saltati` : ''}.\nFile: ${path.join(store.decksDir, `${deck.id}.json`)}`)
 }))
 
@@ -164,6 +152,29 @@ server.registerTool('delete_cards', {
   return text(`Eliminate ${r.deleted.length} carte da "${deck_id}" (restano ${r.total}).${r.missing.length ? ` Non trovate: ${r.missing.join(', ')}` : ''}`)
 }))
 
+server.registerTool('check_deck', {
+  title: 'Controlla un mazzo',
+  description: 'Rilegge un mazzo come un revisore: risposte troppo lunghe per l\'orale, parole chiave mancanti, doppioni, carte senza argomento o fonte, immagini mancanti o non usate. Usalo dopo aver creato o modificato le carte, poi correggi con update_card.',
+  inputSchema: { deck_id: deckId },
+  annotations: { readOnlyHint: true },
+}, safely(async ({ deck_id }) => {
+  const r = await store.check(deck_id)
+  const when = r.examDate ? new Date(r.examDate).toLocaleString('it-IT', { dateStyle: 'full', timeStyle: 'short' }) : 'non indicata (exam_date con update_deck)'
+  const lines = [
+    `"${r.title}": ${r.cards} carte, ${r.withImage} con immagine, ${r.withNote} con post-it.`,
+    `Esame: ${when}.`,
+    `Argomenti: ${Object.entries(r.tags).map(([t, n]) => `${t} (${n})`).join(', ') || 'nessuno'}.`,
+  ]
+  if (!r.issues.length) lines.push('Nessun problema nelle carte.')
+  else {
+    lines.push(`Da sistemare in ${r.issues.length} carte:`)
+    for (const it of r.issues.slice(0, 80)) lines.push(`- ${it.id} (n. ${it.number}) «${it.front.slice(0, 70)}»: ${it.problems.join('; ')}`)
+    if (r.issues.length > 80) lines.push(`… e altre ${r.issues.length - 80}.`)
+  }
+  if (r.unusedImages.length) lines.push(`Immagini non usate da nessuna carta: ${r.unusedImages.join(', ')}`)
+  return text(lines.join('\n'))
+}))
+
 server.registerTool('attach_image', {
   title: 'Attacca un\'immagine a una carta',
   description: 'Attacca a una carta un\'immagine presa da un file del computer, da un indirizzo https o da uno schema SVG scritto da te. Il file viene copiato in public/images/<mazzo>/ (PNG, JPEG, WebP, GIF o SVG, massimo 3 MB) e sostituisce l\'immagine precedente della carta. Diventa pubblico con publish_decks se la repo è pubblica.',
@@ -199,15 +210,16 @@ server.registerTool('import_deck_file', {
 
 server.registerTool('update_deck', {
   title: 'Rinomina un mazzo',
-  description: 'Cambia titolo, descrizione o colore di un mazzo (l\'id e il nome del file restano uguali).',
+  description: 'Cambia titolo, descrizione, colore o data dell\'esame di un mazzo (l\'id e il nome del file restano uguali).',
   inputSchema: {
     deck_id: deckId,
     title: z.string().optional(),
     description: z.string().optional(),
     color: deckColor.optional(),
+    exam_date: examDate.optional().describe('Data e ora dell\'esame, es. "2026-12-21T15:00"; stringa vuota per toglierla'),
   },
-}, safely(async ({ deck_id, title, description, color }) => {
-  const deck = await store.updateDeck(deck_id, { title, description, color })
+}, safely(async ({ deck_id, title, description, color, exam_date }) => {
+  const deck = await store.updateDeck(deck_id, { title, description, color, examDate: exam_date })
   return text(`Mazzo "${deck.id}" aggiornato: ${deck.title}`)
 }))
 
@@ -254,25 +266,30 @@ server.registerTool('publish_decks', {
 
 server.registerPrompt('crea_flashcard', {
   title: 'Crea flashcard dal materiale',
-  description: 'Trasforma il materiale di studio (dispense, appunti, domande d\'esame) in carte per Memora.',
+  description: 'Trasforma il materiale di studio (dispense, appunti, domande d\'esame) in carte per Memora, con schemi e controllo finale.',
   argsSchema: {
     materia: z.string().describe('Materia o esame, es. "Reti di calcolatori"'),
+    materiale: z.string().optional().describe('Cartella con le dispense, es. "materiale/reti" (altrimenti usa i file allegati alla chat)'),
+    data_esame: z.string().optional().describe('Data e ora dell\'esame, es. "2027-06-14 09:30"'),
     istruzioni: z.string().optional().describe('Richieste particolari, es. "solo i capitoli 3 e 4"'),
   },
-}, ({ materia, istruzioni }) => ({
+}, ({ materia, materiale, data_esame, istruzioni }) => ({
   messages: [{
     role: 'user',
     content: {
       type: 'text',
-      text: `Crea le flashcard di "${materia}" in Memora a partire dal materiale che ti ho dato in questa conversazione.
-${istruzioni ? `\nRichieste: ${istruzioni}\n` : ''}
-1. Controlla con list_decks se c'è già un mazzo per questa materia.
-2. Individua i concetti da sapere per l'esame: se il materiale contiene domande d'esame, usale come domande delle carte.
-3. Scrivi le carte seguendo le regole del server (una carta un concetto, risposte brevi, parole chiave in grassetto, fonte indicata). Dove c'è una trappola o un elenco da memorizzare, aggiungi un post-it (note) con un trucco per ricordare.
-4. Crea il mazzo (create_deck) o aggiungi le carte (add_cards), a blocchi di 20-30 carte.
-5. Per le carte che descrivono un processo, un ciclo, una sequenza o un confronto disegna uno schema SVG e attaccalo con attach_image, seguendo le regole del server sulle immagini.
-6. Fammi un riepilogo: quante carte, quali argomenti, quali schemi hai disegnato e quali domande non hanno trovato risposta nel materiale.
-7. Chiedimi se pubblicare con publish_decks.`,
+      text: `Crea le flashcard di "${materia}" in Memora.
+${materiale ? `Il materiale è nella cartella ${materiale}: leggi prima esame.md, se c'è, poi le dispense una alla volta.` : 'Il materiale è quello che ti ho dato in questa conversazione.'}
+${data_esame ? `L'esame è il ${data_esame}.` : ''}${istruzioni ? `\nRichieste: ${istruzioni}` : ''}
+
+Segui la guida di Memora (get_guide, se non l'hai già nelle istruzioni del server):
+1. Contesto dell'esame: tipo d'esame, data, domande note. Se manca qualcosa di importante chiedimelo prima di iniziare.
+2. Controlla con list_decks se c'è già un mazzo per questa materia.
+3. Fai un piano degli argomenti; le domande d'esame note diventano carte per prime.
+4. Crea il mazzo (create_deck, con exam_date se la conosci) o aggiungi le carte (add_cards) a blocchi di 20-30.
+5. Disegna gli schemi per le carte con processi, cicli, sequenze o confronti e attaccali con attach_image.
+6. Controlla il mazzo con check_deck e correggi quello che segnala.
+7. Fammi un riepilogo: quante carte, quali argomenti, quali schemi, quali domande non hanno trovato risposta nel materiale. Poi chiedimi se pubblicare con publish_decks.`,
     },
   }],
 }))

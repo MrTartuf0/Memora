@@ -19,15 +19,16 @@ Nell'app: studio con ripetizione spaziata, ripasso di tutte le carte, solo le di
 
 ## Il design
 
-L'interfaccia è una scrivania, perché sulla carta si ricorda anche *dove* stava un'informazione. Il tavolo è fatto di listelli di tavole da skateboard riciclate; di giorno lo illumina il sole da una finestra, di sera una lampada (Impostazioni, Aspetto). Sul tavolo ci sono una matita da disegno tecnico, i post-it e le schede:
+L'interfaccia è una scrivania, perché sulla carta si ricorda anche *dove* stava un'informazione. Il tavolo è fatto di listelli di tavole da skateboard riciclate; di giorno lo illumina il sole da una finestra, di sera una lampada (Impostazioni, Aspetto). Sopra c'è cancelleria giapponese moderna: carta avorio a puntini, bandierine adesive, nastro washi, evidenziatori dai toni tenui, una graffetta, una matita da disegno tecnico.
 
-- **La home è la scrivania**: ogni mazzo è una pila di cartoncini colorati tenuta da una molletta, sempre nello stesso posto; lo spessore dice quante carte ha. Un post-it riassume cosa c'è da fare oggi e quanto manca all'esame.
-- **Ogni mazzo è uno schedario** con il metodo Leitner: le carte nuove in una pila sul tavolo, le altre in cinque scomparti. Quando sai una carta passa allo scomparto dopo, quando la sbagli torna nel primo; quelle da ripassare sporgono col bordo rosso.
-- **Ogni carta ha punti di riferimento fissi**: il numero nel mazzo e la linguetta dell'argomento, sempre nella stessa posizione e dello stesso colore.
-- **Le risposte sono scritte sulle righe** della scheda, le parole chiave sono evidenziate, i trucchi per ricordare stanno sui post-it scritti a mano.
-- **Le immagini sono stampe fissate con lo scotch** sulla carta; si toccano per vederle a tutto schermo. Il foglio rosso è un foglio di plastica rossa trasparente con la sua linguetta.
+- **La home è la scrivania**: ogni mazzo è una pila di schede tenuta da una graffetta, con un pezzo di nastro washi del colore del mazzo, sempre nello stesso posto; lo spessore dice quante carte ha. Un post-it con il timbro della data riassume cosa c'è da fare oggi e quanto manca all'esame.
+- **Ogni mazzo è uno schedario** di plastica satinata con il metodo Leitner: le carte nuove in una pila sul tavolo, le altre in cinque scomparti con l'etichetta. Quando sai una carta passa allo scomparto dopo, quando la sbagli torna nel primo; quelle da ripassare sporgono col bordo vermiglio.
+- **Ogni carta ha punti di riferimento fissi**: in alto i campi stampati *No.* (il numero nel mazzo) e *Data* (l'ultimo ripasso), scritti a mano, e il bollino del colore del mazzo; la bandierina dell'argomento sta sempre nella stessa posizione e ha sempre lo stesso colore.
+- **Le risposte sono scritte sulla griglia a puntini**: un puntino ogni 14 px e le righe di testo appoggiate sui puntini. Le parole chiave sono passate con l'evidenziatore, i trucchi per ricordare stanno sui post-it scritti a mano.
+- **Le immagini sono stampe fissate con il nastro washi** sulla carta; si toccano per vederle a tutto schermo. Il foglio rosso è un foglio di plastica rossa trasparente con la sua linguetta.
+- **La simulazione orale finisce con i timbri**: tondi, a doppio anello, come i sigilli giapponesi.
 
-Caratteri: una sola famiglia, Source, con ruoli fissi. Source Serif per ciò che è stampato sulle schede, Source Sans per l'interfaccia, Source Code per i comandi; la calligrafia (Caveat) solo sui post-it.
+Caratteri: una sola famiglia, Source, con ruoli fissi. Source Serif per ciò che è stampato sulle schede, Source Sans per l'interfaccia, Source Code per i comandi; la calligrafia (Caveat) solo dove si scrive a mano: post-it, campi No. e Data, didascalie delle stampe.
 
 ## Avvio in locale
 
@@ -77,7 +78,7 @@ Ogni file `decks/<id>.json` è un mazzo; l'id è il nome del file.
 }
 ```
 
-`color` (facoltativo) è il colore del cartoncino: `yellow`, `pink`, `blue`, `green`, `orange`, `lilac` o `white`. `note` (facoltativo) è il post-it attaccato alla carta.
+`color` (facoltativo) è il colore del cartoncino: `yellow`, `pink`, `blue`, `green`, `orange`, `lilac` o `white`. `note` (facoltativo) è il post-it attaccato alla carta. `examDate` (facoltativo) è la data dell'esame: vale su ogni dispositivo, che mostra il conto alla rovescia e non rimanda le carte oltre l'esame, finché non la cambi nell'app.
 
 `image` (facoltativo) è l'immagine della carta:
 
@@ -96,6 +97,25 @@ I mazzi della repo nell'app sono di sola lettura: se modifichi, aggiungi o elimi
 ### Progressi
 
 Progressi, mazzi locali, date degli esami e impostazioni stanno nel browser (localStorage), le foto in IndexedDB. Da **Impostazioni → Backup** puoi scaricarli e ripristinarli, foto comprese, ad esempio per passarli dal telefono al computer.
+
+## Creare un mazzo con un LLM
+
+Un LLM che non ha mai visto Memora trova tutto quello che gli serve in tre posti:
+
+- **Il server MCP** gli manda la guida (`mcp/GUIDA.md`) come istruzioni, e la ridà con `get_guide` ai client che non le mostrano. Gli strumenti controllano il formato, salvano gli schemi e con `check_deck` rileggono il mazzo come un revisore.
+- **`AGENTS.md` e `CLAUDE.md`** spiegano la repo agli agenti che lavorano nella cartella (Claude Code, Codex, Cursor…).
+- **`materiale/<corso>/esame.md`** dice che esame è: tipo, data, domande note, priorità. Senza questo l'LLM non può sapere cosa chiede il tuo docente.
+
+Il flusso:
+
+1. Metti le dispense in `materiale/<corso>/` con il file `esame.md` (modello in `materiale/LEGGIMI.md`). La cartella non va su GitHub.
+2. Apri una chat con il server MCP collegato e scrivi: *«Crea le flashcard di <corso> dalla cartella materiale/<corso>»*. In alternativa usa il prompt `crea_flashcard`.
+3. L'LLM legge esame e dispense, crea il mazzo con la data dell'esame, disegna gli schemi, controlla con `check_deck` e ti fa un riepilogo.
+4. Gli dici di pubblicare: dopo un paio di minuti il mazzo è sul telefono, con il conto alla rovescia dell'esame.
+
+Il client più comodo è Claude Code aperto nella cartella `Memora`: legge `CLAUDE.md`, apre i PDF e lancia i test. Va bene anche l'app di Claude sul computer, con il server MCP registrato e i PDF allegati alla chat.
+
+`npm test` controlla anche i mazzi veri in `decks/`, così un errore fatto a mano o da un LLM si vede prima della pubblicazione.
 
 ## Server MCP
 
@@ -130,15 +150,17 @@ Variabili facoltative: `MEMORA_DECKS_DIR` per usare un'altra cartella di mazzi, 
 
 | Strumento | Cosa fa |
 | --- | --- |
+| `get_guide` | la guida completa per creare i mazzi (`mcp/GUIDA.md`) |
 | `list_decks` | elenca i mazzi con numero di carte, carte senza risposta, con post-it, con immagine e tag |
 | `get_deck` | legge un mazzo con gli id delle carte (anche filtrato per tag) |
-| `create_deck` | crea un mazzo, con o senza carte, e ne sceglie il colore |
+| `create_deck` | crea un mazzo, con o senza carte, con colore e data dell'esame |
 | `add_cards` | aggiunge carte (anche con post-it) saltando le domande già presenti |
 | `update_card` | corregge domanda, risposta, tag, fonte, post-it o immagine di una carta |
 | `attach_image` | attacca a una carta un file del computer, un'immagine da un indirizzo https o uno schema SVG scritto dall'LLM; il file va in `public/images/<mazzo>/` |
 | `import_deck_file` | porta nella repo un mazzo esportato dall'app, con le foto incluse nel file |
 | `delete_cards` | elimina carte |
-| `update_deck` | cambia titolo, descrizione o colore |
+| `update_deck` | cambia titolo, descrizione, colore o data dell'esame |
+| `check_deck` | rilegge un mazzo: risposte troppo lunghe, parole chiave mancanti, doppioni, carte senza fonte o argomento, immagini mancanti |
 | `publish_decks` | commit delle sole cartelle `decks/` e `public/images/` e push su GitHub (Netlify ripubblica) |
 
 Gli SVG passano un controllo: niente script, gestori di eventi, contenuti incorporati o risorse esterne. Le immagini accettate sono PNG, JPEG, WebP, GIF e SVG fino a 3 MB, riconosciute dal contenuto e non dal nome. `netlify.toml` serve `/images/*` con una Content-Security-Policy che impedisce di eseguire qualsiasi cosa anche aprendo un SVG da solo.

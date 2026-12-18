@@ -214,6 +214,7 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
             :flipped="revealed"
             :label="deck.title"
             :number="numberOf(current)"
+            :seen="store.progressOf(deckId, current.id)?.last ?? null"
             :color="deck.color"
             :tag-index="tagIndexOf(current)"
             :notes="false"
@@ -268,7 +269,7 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
       </p>
       <ol class="results">
         <li v-for="r in results" :key="r.card.id" class="result paper">
-          <span class="result-num">n. {{ numberOf(r.card) }}</span>
+          <span class="result-num">No. {{ numberOf(r.card) }}</span>
           <span class="result-q">{{ plainText(r.card.front) }}</span>
           <span class="result-foot">
             <button
@@ -317,11 +318,12 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
   width: 104px;
   height: 128px;
   margin-left: -52px;
-  border-radius: 3px;
+  border-radius: 6px;
+  /* il dorso delle schede: puntini fitti del colore del mazzo */
   background:
-    repeating-linear-gradient(45deg, transparent 0 7px, color-mix(in srgb, var(--deck) 65%, #000 6%) 7px 9px),
-    var(--deck);
-  border: 5px solid var(--paper);
+    radial-gradient(circle, var(--deck) 0 1.6px, transparent 2px) 0 0 / 9px 9px,
+    var(--paper);
+  border: 6px solid var(--paper);
   box-shadow: var(--lift-1);
   transform: translateX(calc((var(--i) - (var(--n) - 1) / 2) * 44px)) rotate(calc((var(--i) - (var(--n) - 1) / 2) * 7deg));
   transform-origin: 50% 140%;
@@ -389,17 +391,24 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
 .result-q { font-family: var(--font-print); line-height: 1.35; }
 
 /* il timbro del voto */
+/* timbri tondi come i sigilli giapponesi: doppio anello, inchiostro un po' scarico */
 .stamp {
   justify-self: end;
-  margin-top: 8px;
-  padding: 2px 10px;
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  margin-top: 4px;
+  padding: 6px;
   border: 2.5px solid currentColor;
-  border-radius: 6px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2.5px var(--paper), inset 0 0 0 4px currentColor;
   font-weight: 800;
-  font-size: 0.95rem;
-  letter-spacing: 0.02em;
-  transform: rotate(-5deg);
-  opacity: 0.85;
+  font-size: 0.78rem;
+  line-height: 1.05;
+  text-align: center;
+  transform: rotate(-12deg);
+  opacity: 0.86;
 }
 .stamp[data-verdict='1'] { color: var(--pen-red); }
 .stamp[data-verdict='2'] { color: var(--ink-soft); }

@@ -65,6 +65,7 @@ function sanitizeDeck(raw: Partial<DeckFile>, id: string): DeckFile {
     title: (typeof raw.title === 'string' && raw.title.trim()) || id,
     description: (typeof raw.description === 'string' && raw.description.trim()) || undefined,
     color: isDeckColor(raw.color) ? raw.color : undefined,
+    examDate: typeof raw.examDate === 'string' && !Number.isNaN(Date.parse(raw.examDate)) ? raw.examDate : undefined,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : undefined,
     cards,
   }
@@ -170,8 +171,9 @@ function loadFromStorage() {
 }
 
 function mergeSettings(raw: Partial<Settings>): Settings {
+  // "" vuol dire: su questo dispositivo niente esame, anche se il mazzo ne propone uno
   const exams = isObject(raw.exams)
-    ? Object.fromEntries(Object.entries(raw.exams).filter(([, v]) => typeof v === 'string' && !Number.isNaN(Date.parse(v))))
+    ? Object.fromEntries(Object.entries(raw.exams).filter(([, v]) => typeof v === 'string' && (v === '' || !Number.isNaN(Date.parse(v)))))
     : {}
   const redSheet = typeof raw.redSheet === 'boolean' ? raw.redSheet : DEFAULT_SETTINGS.redSheet
   return { ...DEFAULT_SETTINGS, ...raw, exams, redSheet }
@@ -303,9 +305,20 @@ function updateDeckMeta(deckId: string, meta: { title: string, description: stri
 function setExamDate(deckId: string, iso: string | null) {
   const exams = { ...state.settings.exams }
   if (iso && !Number.isNaN(Date.parse(iso))) exams[deckId] = iso
+  // se il mazzo propone una data, toglierla qui vuol dire "niente esame su questo dispositivo"
+  else if (getDeck(deckId)?.examDate) exams[deckId] = ''
   else delete exams[deckId]
   state.settings.exams = exams
   save.settings()
+}
+
+/** Data dell'esame di un mazzo: quella scelta su questo dispositivo, altrimenti quella scritta nel mazzo. */
+function examOf(deckId: string): string | null {
+  const local = state.settings.exams[deckId]
+  if (local === '') return null
+  if (local && !Number.isNaN(Date.parse(local))) return local
+  const fromDeck = getDeck(deckId)?.examDate
+  return fromDeck && !Number.isNaN(Date.parse(fromDeck)) ? fromDeck : null
 }
 
 function deleteDeck(deckId: string) {
@@ -447,6 +460,7 @@ async function exportDeck(deckId: string, opts: { images?: 'embed' | 'omit' } = 
       title: deck.title,
       ...(deck.description ? { description: deck.description } : {}),
       color: deck.color,
+      ...(examOf(deck.id) ? { examDate: new Date(examOf(deck.id)!).toISOString() } : {}),
       updatedAt: new Date().toISOString(),
       cards,
     },
@@ -495,7 +509,7 @@ function progressOf(deckId: string, cardId: string): Progress | undefined {
 
 /** Data dell'esame del mazzo (ms), solo se è ancora da venire: serve a non rimandare le carte oltre l'esame. */
 function deadlineOf(deckId: string, now = Date.now()): number | null {
-  const iso = state.settings.exams[deckId]
+  const iso = examOf(deckId)
   const t = iso ? Date.parse(iso) : Number.NaN
   return Number.isFinite(t) && t > now ? t : null
 }
@@ -611,6 +625,7 @@ export function useMemora() {
     createDeck,
     updateDeckMeta,
     setExamDate,
+    examOf,
     deleteDeck,
     resetDeckChanges,
     addCards,

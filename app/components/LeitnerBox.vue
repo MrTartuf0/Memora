@@ -65,8 +65,10 @@ const BOXES: Box[] = [1, 2, 3, 4, 5]
           <span v-if="slots[b]!.due" class="cards-due" :title="`${slots[b]!.due} da ripassare`" />
         </span>
         <span class="slot-front">
-          <span class="slot-count">{{ slots[b]!.count }}</span>
-          <span class="slot-num">{{ b }}</span>
+          <span class="slot-label">
+            <span class="slot-count">{{ slots[b]!.count }}</span>
+            <span class="slot-num">{{ b }}</span>
+          </span>
         </span>
       </button>
     </div>
@@ -84,7 +86,7 @@ const BOXES: Box[] = [1, 2, 3, 4, 5]
 .cards {
   display: block;
   height: var(--h);
-  border-radius: 2px 2px 0 0;
+  border-radius: 3px 3px 0 0;
   /* i bordi delle schede, uno sopra l'altro */
   background: repeating-linear-gradient(to top, var(--paper) 0 3px, var(--paper-edge) 3px 4px);
   box-shadow: 0 -1px 0 color-mix(in srgb, var(--paper-edge) 80%, #000 10%);
@@ -103,20 +105,27 @@ const BOXES: Box[] = [1, 2, 3, 4, 5]
   cursor: pointer;
   text-align: center;
 }
-.pile .cards { border-radius: 2px; box-shadow: var(--lift-1); margin: 0 4px 6px; }
+.pile .cards { border-radius: 3px; box-shadow: var(--lift-1); margin: 0 4px 6px; }
 .pile-count { font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; text-shadow: var(--desk-text-shadow); }
 .pile-name { font-size: 0.85rem; font-weight: 600; color: var(--desk-ink-soft); margin-top: -4px; text-shadow: var(--desk-text-shadow); }
 .pile[aria-pressed='true'] .pile-count { color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
 
-/* la scatola di cartone blu-grigio */
+/* lo schedario di polipropilene satinato: si intravedono il legno e le carte dentro */
 .box {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 3px;
-  padding: 8px 5px 0;
-  border-radius: 5px 5px 4px 4px;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--box-dark) 75%, #000 25%), var(--box-dark) 45%);
-  box-shadow: var(--lift-1);
+  gap: 4px;
+  padding: 10px 6px 6px;
+  border: 1px solid var(--pp-edge);
+  border-radius: 8px;
+  background: var(--pp);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -14px 20px -16px rgba(40, 30, 15, 0.25),
+    var(--lift-1);
+  -webkit-backdrop-filter: blur(3px) saturate(0.8);
+  backdrop-filter: blur(3px) saturate(0.8);
 }
 
 .slot {
@@ -124,15 +133,16 @@ const BOXES: Box[] = [1, 2, 3, 4, 5]
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  min-height: 92px;
+  min-height: 96px;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
 }
-.slot .cards { position: relative; margin: 0 4px; }
+/* le carte scendono dietro il pannello satinato dello scomparto */
+.slot .cards { position: relative; margin: 0 4px -26px; }
 
-/* le carte da ripassare sporgono dallo scomparto */
+/* le carte da ripassare sporgono dallo scomparto, con il bordo vermiglio */
 .cards-due {
   position: absolute;
   left: 18%;
@@ -146,21 +156,34 @@ const BOXES: Box[] = [1, 2, 3, 4, 5]
 }
 
 .slot-front {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 46px;
+  border: 1px solid var(--pp-edge);
+  border-radius: 5px;
+  background: var(--pp);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(2.5px);
+  backdrop-filter: blur(2.5px);
+}
+/* l'etichetta bianca nel portaetichette: numero di carte e scomparto */
+.slot-label {
   display: grid;
   justify-items: center;
-  align-content: center;
-  height: 40px;
-  margin: 0 -3px;
-  background: linear-gradient(to bottom, var(--box), color-mix(in srgb, var(--box) 85%, #000 15%));
-  border-top: 1px solid color-mix(in srgb, var(--box) 70%, #fff 30%);
-  color: var(--box-ink);
+  min-width: 34px;
+  padding: 2px 6px 3px;
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0.5px 1.5px rgba(40, 30, 15, 0.3);
   line-height: 1.05;
 }
-.slot:first-child .slot-front { margin-left: -5px; border-bottom-left-radius: 4px; }
-.slot:last-child .slot-front { margin-right: -5px; border-bottom-right-radius: 4px; }
-.slot-count { font-weight: 700; font-size: 1.02rem; font-variant-numeric: tabular-nums; }
-.slot-num { font-size: 0.72rem; font-weight: 600; opacity: 0.8; }
+.slot-count { font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.slot-num { font-size: 0.68rem; font-weight: 650; color: var(--ink-faint); }
 
-.slot[aria-pressed='true'] .slot-front { background: var(--paper); color: var(--pen); }
+.slot[aria-pressed='true'] .slot-label { background: var(--pen); color: #fff; }
+.slot[aria-pressed='true'] .slot-num { color: rgba(255, 255, 255, 0.82); }
 .slot:focus-visible, .pile:focus-visible { outline-offset: 3px; }
 </style>

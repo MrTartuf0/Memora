@@ -45,6 +45,15 @@ export function normalizeText(text) {
 
 const CARD_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
 
+/** Data dell'esame: accetta "2026-12-21T15:00" (ora locale) o una data ISO; "" o null la tolgono. */
+export function cleanExamDate(input) {
+  if (input === undefined) return undefined
+  if (input === null || String(input).trim() === '') return null
+  const t = Date.parse(String(input).trim())
+  if (Number.isNaN(t)) throw new Error(`Data dell'esame non valida: "${input}". Usa per esempio "2026-12-21T15:00".`)
+  return new Date(t).toISOString()
+}
+
 /** Immagine di una carta come la scrive l'LLM: oggetto { src, caption, side } o solo l'indirizzo. */
 export function cleanImageInput(image) {
   if (image === undefined || image === null) return image
@@ -139,6 +148,7 @@ export function createDeckStore(dir, opts = {}) {
       title: deck.title,
       ...(deck.description ? { description: deck.description } : {}),
       ...(DECK_COLORS.includes(deck.color) ? { color: deck.color } : {}),
+      ...(deck.examDate && !Number.isNaN(Date.parse(deck.examDate)) ? { examDate: deck.examDate } : {}),
       updatedAt: new Date().toISOString(),
       cards: deck.cards,
     }
@@ -161,6 +171,7 @@ export function createDeckStore(dir, opts = {}) {
           title: deck.title ?? id,
           description: deck.description ?? '',
           color: deck.color ?? null,
+          examDate: deck.examDate ?? null,
           cards: deck.cards.length,
           withoutAnswer: deck.cards.filter(c => !String(c.back ?? '').trim()).length,
           withNote: deck.cards.filter(c => String(c.note ?? '').trim()).length,
@@ -175,7 +186,7 @@ export function createDeckStore(dir, opts = {}) {
     return result
   }
 
-  async function create({ title, description, id, color, cards = [] }) {
+  async function create({ title, description, id, color, examDate, cards = [] }) {
     const cleanTitle = String(title ?? '').trim()
     if (!cleanTitle) throw new Error('Serve un titolo per il mazzo.')
     const deckId = id ? String(id).trim() : slugify(cleanTitle)
@@ -184,7 +195,7 @@ export function createDeckStore(dir, opts = {}) {
     if ((await ids()).includes(deckId)) {
       throw new Error(`Esiste già un mazzo con id "${deckId}". Per aggiungere carte usa add_cards, oppure scegli un altro deck_id.`)
     }
-    const deck = { id: deckId, title: cleanTitle, description: description?.trim() || undefined, color: DECK_COLORS.includes(color) ? color : undefined, cards: [] }
+    const deck = { id: deckId, title: cleanTitle, description: description?.trim() || undefined, color: DECK_COLORS.includes(color) ? color : undefined, examDate: cleanExamDate(examDate) ?? undefined, cards: [] }
     const seen = new Set()
     let skipped = 0
     for (const c of cards) {
@@ -351,8 +362,11 @@ export function createDeckStore(dir, opts = {}) {
     return { deleted, missing, total: deck.cards.length }
   }
 
-  async function updateDeck(id, { title, description, color }) {
+  async function updateDeck(id, { title, description, color, examDate }) {
     const deck = await read(id)
+    const exam = cleanExamDate(examDate)
+    if (exam === null) delete deck.examDate
+    else if (exam) deck.examDate = exam
     if (color !== undefined) {
       if (!DECK_COLORS.includes(color)) throw new Error(`Colore non valido: usa uno tra ${DECK_COLORS.join(', ')}.`)
       deck.color = color
@@ -365,5 +379,55 @@ export function createDeckStore(dir, opts = {}) {
     return write(deck)
   }
 
-  return { decksDir, imagesDir: images.imagesDir, ids, list, read, create, addCards, updateCard, deleteCards, updateDeck, attachImage, importFile }
+  /**
+   * Controlla un mazzo come farebbe un revisore: risposte troppo lunghe per l'orale, parole chiave mancanti,
+   * doppioni, carte senza argomento o fonte, immagini mancanti o file non usati.
+   */
+  async function check(id) {
+    const deck = await read(id)
+    const issues = []
+    const seen = new Map()
+    const tags = {}
+    for (const [i, c] of deck.cards.entries()) {
+      const problems = []
+      const back = String(c.back ?? '')
+      const lines = back.split('\n').filter(l => l.trim()).length
+      const bold = (back.match(/\*\*(?!\s)[^*]+?\*\*/g) ?? []).length
+      if (!back.trim()) problems.push('senza risposta')
+      else {
+        if (back.length > 750 || lines > 9) problems.push(`risposta lunga (${back.length} caratteri, ${lines} righe): per un orale di 30-60 secondi accorciala o dividila in due carte`)
+        if (!bold && back.length > 60) problems.push('nessuna parola chiave in **grassetto**: il foglio rosso non ha niente da coprire')
+        if (bold > 12) problems.push(`${bold} parole chiave in grassetto: tieni solo quelle da dire all'esame`)
+      }
+      const key = normalizeText(c.front)
+      if (seen.has(key)) problems.push(`stessa domanda della carta ${seen.get(key)}`)
+      else seen.set(key, c.id)
+      if (!c.tags?.length) problems.push('senza argomento (tags)')
+      for (const t of c.tags ?? []) tags[t] = (tags[t] ?? 0) + 1
+      if (!String(c.source ?? '').trim()) problems.push('senza fonte (source)')
+      if (String(c.note ?? '').length > 160) problems.push('post-it lungo: un trucco per ricordare sta in una o due righe')
+      if (c.image?.src && isRepoSrc(c.image.src) && !(await images.exists(c.image.src))) problems.push(`immagine mancante: ${c.image.src}`)
+      if (problems.length) issues.push({ id: c.id, number: i + 1, front: c.front, problems })
+    }
+    // file di immagini del mazzo che nessuna carta usa più
+    const used = new Set(deck.cards.map(c => c.image?.src).filter(Boolean))
+    let unused = []
+    try {
+      unused = (await fs.readdir(path.join(images.imagesDir, id))).map(f => `/images/${id}/${f}`).filter(src => !used.has(src))
+    }
+    catch { /* nessuna cartella di immagini */ }
+    return {
+      deck: id,
+      title: deck.title,
+      cards: deck.cards.length,
+      withImage: deck.cards.filter(c => c.image?.src).length,
+      withNote: deck.cards.filter(c => String(c.note ?? '').trim()).length,
+      examDate: deck.examDate ?? null,
+      tags,
+      issues,
+      unusedImages: unused,
+    }
+  }
+
+  return { decksDir, imagesDir: images.imagesDir, ids, list, read, create, addCards, updateCard, deleteCards, updateDeck, attachImage, importFile, check }
 }

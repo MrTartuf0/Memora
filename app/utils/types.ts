@@ -63,6 +63,8 @@ export interface DeckFile {
   title: string
   description?: string
   color?: DeckColor
+  /** data dell'esame proposta dal mazzo (ISO): vale su ogni dispositivo finché non la cambi nell'app */
+  examDate?: string
   updatedAt?: string
   cards: CardData[]
 }
@@ -112,7 +114,7 @@ export interface Settings {
   newPerSession: number
   /** domande estratte nella simulazione orale */
   examCount: number
-  /** data e ora dell'esame per mazzo (ISO), mostrata sul post-it della scrivania */
+  /** data e ora dell'esame per mazzo (ISO), scelta su questo dispositivo; "" = nessun esame anche se il mazzo ne indica uno */
   exams: Record<string, string>
   /** foglio rosso sulle risposte: copre le parole chiave finché non lo togli */
   redSheet: boolean

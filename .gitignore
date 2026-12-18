@@ -25,3 +25,7 @@ logs
 .env.*
 !.env.example
 .netlify
+
+# materiale di studio (dispense, slide): resta sul computer
+materiale/*
+!materiale/LEGGIMI.md

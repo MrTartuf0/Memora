@@ -37,8 +37,12 @@ test('server MCP: strumenti, mazzi e pubblicazione', async () => {
   await client.connect(transport)
   try {
     const { tools } = await client.listTools()
-    assert.deepEqual(tools.map(t => t.name).sort(), ['add_cards', 'attach_image', 'create_deck', 'delete_cards', 'get_deck', 'import_deck_file', 'list_decks', 'publish_decks', 'update_card', 'update_deck'])
+    assert.deepEqual(tools.map(t => t.name).sort(), ['add_cards', 'attach_image', 'check_deck', 'create_deck', 'delete_cards', 'get_deck', 'get_guide', 'import_deck_file', 'list_decks', 'publish_decks', 'update_card', 'update_deck'])
     assert.match(client.getInstructions() ?? '', /Una carta, un concetto/)
+    // la guida arriva anche come strumento, per i client che non mostrano le istruzioni del server
+    let g = await client.callTool({ name: 'get_guide', arguments: {} })
+    assert.match(textOf(g), /## Il flusso di lavoro/)
+    assert.match(textOf(g), /#ff0a32/)
 
     let r = await client.callTool({ name: 'list_decks', arguments: {} })
     assert.match(textOf(r), /Nessun mazzo/)
@@ -46,6 +50,7 @@ test('server MCP: strumenti, mazzi e pubblicazione', async () => {
     r = await client.callTool({ name: 'create_deck', arguments: {
       title: 'Reti di Calcolatori',
       color: 'green',
+      exam_date: '2027-06-14T09:30',
       cards: [
         { front: 'Cos\'è TCP?', back: 'Protocollo **affidabile**', tags: ['Trasporto'], note: 'TCP = telefonata' },
         { front: 'cos è tcp', back: 'doppione' },
@@ -105,6 +110,27 @@ test('server MCP: strumenti, mazzi e pubblicazione', async () => {
 
     r = await client.callTool({ name: 'list_decks', arguments: {} })
     assert.match(textOf(r), /"cards": 2/)
+    assert.equal(file.examDate, new Date(2027, 5, 14, 9, 30).toISOString())
+
+    // il controllo del mazzo trova i problemi tipici
+    r = await client.callTool({ name: 'add_cards', arguments: { deck_id: 'reti-di-calcolatori', cards: [
+      { front: 'Spiega il modello ISO/OSI', back: 'Una risposta lunghissima senza parole chiave. '.repeat(20), tags: ['modelli'] },
+    ] } })
+    r = await client.callTool({ name: 'check_deck', arguments: { deck_id: 'reti-di-calcolatori' } })
+    assert.ok(!r.isError, textOf(r))
+    assert.match(textOf(r), /Esame: /)
+    assert.match(textOf(r), /risposta lunga/)
+    assert.match(textOf(r), /nessuna parola chiave/)
+    assert.match(textOf(r), /senza fonte/)
+    const osi = JSON.parse(readFileSync(path.join(repo.decks, 'reti-di-calcolatori.json'), 'utf8')).cards.find(c => c.front.includes('OSI'))
+    r = await client.callTool({ name: 'delete_cards', arguments: { deck_id: 'reti-di-calcolatori', card_ids: [osi.id] } })
+
+    // data dell'esame: si cambia e si toglie
+    r = await client.callTool({ name: 'update_deck', arguments: { deck_id: 'reti-di-calcolatori', exam_date: 'domani' } })
+    assert.ok(r.isError)
+    r = await client.callTool({ name: 'update_deck', arguments: { deck_id: 'reti-di-calcolatori', exam_date: '' } })
+    assert.ok(!r.isError, textOf(r))
+    assert.equal(JSON.parse(readFileSync(path.join(repo.decks, 'reti-di-calcolatori.json'), 'utf8')).examDate, undefined)
 
     // immagini: schema SVG scritto dall'LLM, file del computer, controlli di sicurezza
     const images = path.join(repo.work, 'public', 'images')

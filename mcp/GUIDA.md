@@ -1,0 +1,76 @@
+# Guida per creare i mazzi di Memora
+
+Memora è un'app di flashcard per preparare un esame. I mazzi sono file JSON nella cartella `decks/` della repo: l'app li legge da lì, Netlify la pubblica e le carte arrivano sul telefono. Questa guida vale per qualunque LLM che crea o corregge carte, con il server MCP o modificando i file a mano.
+
+## Il flusso di lavoro
+
+1. **Contesto dell'esame.** Prima di scrivere carte leggi `materiale/<corso>/esame.md` se esiste: tipo d'esame, data, domande note, cosa chiede il docente. Se non c'è, chiedi all'utente almeno il tipo d'esame (orale, scritto, quiz), la data e se esistono domande d'esame o di esercitazione.
+2. **Materiale.** Leggi le dispense una alla volta (`materiale/<corso>/` oppure i file allegati alla chat). Se il materiale è lungo lavora per capitoli: crea le carte di un capitolo, poi passa al successivo.
+3. **Piano.** Elenca gli argomenti e quante carte per argomento. Se esistono domande d'esame, ogni domanda diventa una carta e viene prima di tutto il resto.
+4. **Mazzo.** Con `list_decks` controlla se il mazzo esiste già. Poi `create_deck` (titolo, colore, `exam_date`) oppure `add_cards` a blocchi di 20-30 carte.
+5. **Schemi.** Per le carte che descrivono un processo, un ciclo, una sequenza, una gerarchia, un confronto o una linea del tempo disegna uno schema e attaccalo con `attach_image`.
+6. **Controllo.** `check_deck` segnala risposte troppo lunghe, parole chiave mancanti, doppioni e immagini mancanti. Correggi con `update_card`.
+7. **Riepilogo.** Di' all'utente quante carte hai creato, su quali argomenti, quali schemi hai disegnato e quali domande non hanno trovato risposta nel materiale. Chiedi se pubblicare con `publish_decks`.
+
+## Il formato
+
+```json
+{
+  "id": "reti-di-calcolatori",
+  "title": "Reti di calcolatori",
+  "description": "Le domande dell'orale di giugno",
+  "color": "green",
+  "examDate": "2027-06-14T09:30:00.000Z",
+  "cards": [
+    {
+      "id": "q01",
+      "front": "Che differenza c'è tra TCP e UDP?",
+      "back": "- **TCP**: orientato alla **connessione**, affidabile, riordina e ritrasmette\n- **UDP**: **senza connessione**, veloce, nessuna garanzia di consegna",
+      "tags": ["trasporto"],
+      "source": "Slide 4",
+      "note": "TCP = telefonata, UDP = cartolina",
+      "image": { "src": "/images/reti-di-calcolatori/q01.svg", "side": "back" }
+    }
+  ]
+}
+```
+
+- `id` del mazzo: il nome del file, minuscole, numeri e trattini.
+- `color`: `yellow`, `pink`, `blue`, `green`, `orange`, `lilac` o `white`.
+- `examDate`: data e ora dell'esame. Sul telefono compare il conto alla rovescia e nessuna carta viene rimandata a dopo l'esame.
+- `id` delle carte: servono a tenere i progressi. Correggendo una carta non cambiarle l'id.
+- `image.src`: un file in `public/images/<id-mazzo>/` oppure un indirizzo `https://`. `side` è `back` (predefinito, sul retro con la risposta) o `front` (sul fronte, come indizio).
+
+## Come scrivere le carte
+
+- **Una carta, un concetto.** La domanda è formulata come la farebbe il docente all'esame.
+- **Risposta da dire a voce in 30-60 secondi**: da 1 a 6 righe, con elenchi brevi.
+- **Parole chiave in grassetto**: nell'app sono evidenziate e il foglio rosso le copre finché lo studente non prova a ricordarle. Metti in grassetto termini, nomi e numeri da dire all'esame, non frasi intere: di solito da 2 a 6 per carta.
+- `comandi`, percorsi e nomi di file tra backtick; elenchi con `- ` e passaggi in ordine con `1. `.
+- `source`: da dove viene la risposta (dispensa, pagina, slide).
+- `note` è un post-it scritto a mano sulla carta: usalo solo per un trucco che aiuta a ricordare (un acronimo, una frase, la differenza con un concetto che si confonde). Al massimo due righe.
+- `tags`: argomenti brevi, minuscoli, con i trattini. Da 4 a 10 argomenti per mazzo: nell'app diventano le linguette colorate delle carte.
+- **Fedeltà al materiale.** Non inventare fatti. Se una risposta non c'è nel materiale, dillo all'utente invece di completarla a memoria.
+- Scrivi nella lingua del materiale e dell'esame.
+
+## Schemi e immagini
+
+Parole e immagine insieme si ricordano meglio della sola parola. Uno schema serve quando la risposta ha una struttura: fasi, cicli, confronti, gerarchie, linee del tempo, "che cosa prova ogni artefatto". Per le definizioni brevi non serve.
+
+- `attach_image` accetta un file del computer (per esempio lo screenshot di una slide), un indirizzo `https://` oppure uno schema SVG scritto da te.
+- **Lo schema dice le stesse cose della risposta**, organizzate nello spazio. Non aggiungere fatti.
+- **Stile degli SVG**: `viewBox` largo 600; un rettangolo bianco come sfondo; linee e testo `#23201b`; testo secondario `#5d574d`; numeri e frecce di accento `#2443a6`; testo di almeno 22 px con `font-family="'Source Sans 3', 'Helvetica Neue', Arial, sans-serif"`; riquadri con angoli arrotondati e bordo di 2,5 px.
+- **Parole chiave in rosso `#ff0a32`**, le stesse in grassetto nella risposta. Il foglio rosso dell'app le nasconde: lo studente vede la struttura dello schema e prova a ricordarle.
+- Nell'SVG solo forme e testo: niente script, link, immagini esterne o font scaricati (vengono rifiutati).
+- Carte simili (per esempio le fasi dello stesso processo) possono usare lo stesso schema, con evidenziata la parte della carta: diventano una mappa unica.
+- `side: "front"` solo se l'immagine non rivela la risposta.
+
+## Pubblicare
+
+`publish_decks` fa commit delle sole cartelle `decks/` e `public/images/` e push su GitHub. Netlify ripubblica l'app in un paio di minuti; sul telefono basta riaprire Memora.
+
+Un mazzo modificato sul telefono (post-it, foto delle slide) si porta nella repo così: nell'app "Esporta JSON", poi `import_deck_file` con il percorso del file scaricato.
+
+## Senza server MCP
+
+Se gli strumenti di Memora non sono disponibili, scrivi il mazzo in JSON nel formato qui sopra. L'utente lo incolla in Memora (Importa carte) oppure lo salva come `decks/<id>.json`. In questo caso le immagini possono essere solo indirizzi `https://` o file già presenti in `public/images/`.

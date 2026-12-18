@@ -208,12 +208,13 @@ const EXAMPLES = [
 /* l'anteprima: le prime schede, una sull'altra */
 .preview { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .pv-card {
-  padding: 10px 14px 12px;
-  border-radius: 3px;
-  background: var(--paper);
+  padding: 10px 14px 12px 21px;
+  border-radius: 2px 6px 6px 2px;
+  background:
+    linear-gradient(90deg, var(--mild-blue) 0 7px, transparent 7px),
+    var(--paper);
   color: var(--ink);
   box-shadow: var(--lift-1);
-  border-top: 2px solid var(--paper-rule);
 }
 .pv-front { margin: 0; font-family: var(--font-print); font-weight: 650; line-height: 1.35; }
 .pv-back {

@@ -37,8 +37,9 @@ const status = computed(() => {
       :style="{ transform: LAYER_POSE[n - 1], zIndex: -n }"
       aria-hidden="true"
     />
-    <div class="stack-card">
-      <BinderClip class="stack-clip" />
+    <div class="stack-card dotted">
+      <PaperClip class="stack-clip" />
+      <span class="stack-tape" aria-hidden="true" />
       <h2 class="stack-title">
         <NuxtLink :to="`/deck/${deck.id}`" class="stack-link">{{ deck.title }}</NuxtLink>
       </h2>
@@ -69,43 +70,61 @@ const status = computed(() => {
   margin: 18px 10px 14px 0;
 }
 
-/* le schede sotto quella in cima */
+/* le schede sotto quella in cima: il bordo prende un po' del colore del mazzo */
 .stack-layer {
   position: absolute;
   inset: 0;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--deck) 88%, #6d6656);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper) 82%, var(--deck));
   box-shadow: var(--lift-1);
 }
 
+/* la scheda in cima: avorio a puntini, tenuta da una graffetta, con un pezzo di washi del colore del mazzo */
 .stack-card {
-  --line: 30px;
+  --line: calc(var(--grid) * 2);
+  --dot-x: calc(21px - var(--grid) / 2);
+  --dot-y: 0px;
   position: relative;
-  border-radius: 3px;
-  background: var(--deck);
+  border-radius: 6px;
+  background-color: var(--paper);
   color: var(--ink);
   box-shadow: var(--lift-1);
 }
 
 .stack-clip {
   position: absolute;
-  top: -24px;
-  left: 50%;
-  translate: -50% 0;
+  top: -27px;
+  left: 16px;
+  width: 18px;
   z-index: 3;
+  pointer-events: none;
+}
+
+.stack-tape {
+  position: absolute;
+  top: -10px;
+  right: 16px;
+  z-index: 2;
+  width: 96px;
+  height: 25px;
+  background:
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.32) 0 4px, transparent 4px 9px),
+    color-mix(in srgb, var(--deck) 72%, transparent);
+  box-shadow: 0 1px 1px rgba(60, 40, 10, 0.14);
+  transform: rotate(3.5deg);
+  clip-path: polygon(0 8%, 5% 0, 10% 9%, 16% 1%, 22% 7%, 100% 0, 96% 24%, 100% 50%, 95% 76%, 100% 100%, 90% 92%, 84% 100%, 0 100%, 4% 72%, 0 46%, 5% 24%);
   pointer-events: none;
 }
 
 .stack-title {
   margin: 0;
-  padding: 28px 18px 12px;
+  padding: var(--line) 21px 0;
   font-family: var(--font-print);
   font-optical-sizing: auto;
   font-size: 1.3rem;
   font-weight: 650;
-  line-height: 1.22;
+  line-height: var(--line);
   letter-spacing: -0.01em;
-  border-bottom: 2px solid color-mix(in srgb, var(--paper-rule) 80%, transparent);
   overflow-wrap: anywhere;
 }
 
@@ -121,13 +140,9 @@ const status = computed(() => {
   z-index: 1;
 }
 .stack-link:focus-visible { outline: none; }
-.stack-link:focus-visible::after { outline: 3px solid var(--pen); outline-offset: 4px; border-radius: 4px; }
+.stack-link:focus-visible::after { outline: 3px solid var(--pen); outline-offset: 4px; border-radius: 6px; }
 
-.stack-lines {
-  padding: 0 14px 6px 18px;
-  background-image: linear-gradient(to bottom, transparent calc(var(--line) - 1px), color-mix(in srgb, var(--paper-line) 75%, var(--deck)) calc(var(--line) - 1px));
-  background-size: 100% var(--line);
-}
+.stack-lines { padding: var(--grid) 14px var(--grid) 21px; }
 
 .stack-line {
   margin: 0;
@@ -154,9 +169,8 @@ const status = computed(() => {
   display: inline-flex;
   align-items: center;
   min-height: 34px;
-  margin: 2px 0 6px;
   padding: 0 16px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--pen);
   color: #fff;
   box-shadow: 0 2px 0 var(--pen-strong);

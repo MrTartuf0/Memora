@@ -15,9 +15,21 @@ const props = withDefaults(defineProps<{
   notes?: boolean
   /** foglio rosso sopra la risposta: le parole chiave restano nascoste finché non lo togli */
   sheet?: boolean
-}>(), { color: 'white', tagIndex: -1, notes: true, sheet: false })
+  /** quando è stata ripassata l'ultima volta (ms): va nel campo Data stampato sulla scheda */
+  seen?: number | null
+}>(), { color: 'white', tagIndex: -1, notes: true, sheet: false, seen: null })
 
 const emit = defineEmits<{ flip: [], note: [], sheetShown: [] }>()
+
+// ---- campi stampati in alto: No. e Data, compilati a mano ----
+const seenLabel = computed(() => {
+  if (!props.seen) return ''
+  const d = new Date(props.seen)
+  return `${d.getDate()}/${d.getMonth() + 1}`
+})
+const seenAria = computed(() => (props.seen
+  ? `Ultimo ripasso ${new Date(props.seen).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}`
+  : 'Mai ripassata'))
 
 // ---- immagine ----
 const side = computed(() => imageSide(props.card.image))
@@ -88,10 +100,18 @@ function onFrontClick() {
         @click="onFrontClick"
       >
         <span v-if="tag" class="fc-tab">{{ tag }}</span>
-        <div class="fc-scroll fc-front">
+        <div class="fc-scroll fc-front dotted">
           <header class="fc-head">
+            <span class="fc-sticker" aria-hidden="true" />
             <span class="fc-label">{{ label }}</span>
-            <span v-if="number" class="fc-num">n. {{ number }}</span>
+            <span v-if="number" class="fc-field" :aria-label="`Carta numero ${number}`">
+              <span class="fc-field-name" aria-hidden="true">No.</span>
+              <span class="fc-field-value" aria-hidden="true">{{ number }}</span>
+            </span>
+            <span class="fc-field" :aria-label="seenAria" :title="seenAria">
+              <span class="fc-field-name" aria-hidden="true">Data</span>
+              <span class="fc-field-value" aria-hidden="true">{{ seenLabel }}</span>
+            </span>
           </header>
           <MdText class="fc-question" :text="card.front" />
           <CardImage v-if="card.image && side === 'front'" class="fc-image" :image="card.image" @open="viewer = $event" />
@@ -100,10 +120,19 @@ function onFrontClick() {
 
       <article v-else key="back" class="fc-face" aria-live="polite">
         <span v-if="tag" class="fc-tab">{{ tag }}</span>
-        <div class="fc-scroll fc-back">
-          <p class="fc-back-head">
-            <span v-if="number" class="fc-num">n. {{ number }}</span>
-          </p>
+        <div class="fc-scroll fc-back dotted">
+          <header class="fc-head">
+            <span class="fc-sticker" aria-hidden="true" />
+            <span class="fc-label">{{ label }}</span>
+            <span v-if="number" class="fc-field" :aria-label="`Carta numero ${number}`">
+              <span class="fc-field-name" aria-hidden="true">No.</span>
+              <span class="fc-field-value" aria-hidden="true">{{ number }}</span>
+            </span>
+            <span class="fc-field" :aria-label="seenAria" :title="seenAria">
+              <span class="fc-field-name" aria-hidden="true">Data</span>
+              <span class="fc-field-value" aria-hidden="true">{{ seenLabel }}</span>
+            </span>
+          </header>
           <MdText class="fc-question-small" :text="card.front" />
           <div ref="covered" class="fc-covered" :class="{ inked: sheet }">
             <MdText v-if="card.back" class="fc-answer" :text="card.back" />
@@ -146,7 +175,7 @@ function onFrontClick() {
 
 <style scoped>
 .fc {
-  --head: 52px;
+  --line: calc(var(--grid) * 2);
   height: 100%;
   min-height: 280px;
 }
@@ -154,29 +183,32 @@ function onFrontClick() {
 .fc-face {
   position: relative;
   height: 100%;
-  border-radius: 3px;
+  border-radius: 6px;
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--lift-2);
 }
 
-/* la linguetta dell'argomento: stessa posizione e stesso colore per tutte le carte dell'argomento */
+/* la bandierina adesiva dell'argomento: punta colorata fuori dalla scheda, coda trasparente sopra la carta.
+   Stessa posizione e stesso colore per tutte le carte dell'argomento. */
 .fc-tab {
   position: absolute;
-  bottom: calc(100% - 3px);
-  left: calc(14px + var(--tab-x));
+  z-index: 2;
+  bottom: calc(100% - 13px);
+  left: calc(16px + var(--tab-x));
   max-width: 45%;
-  padding: 3px 12px 5px;
-  border-radius: 8px 8px 0 0;
-  background: var(--tab);
-  color: #23262d;
-  font-size: 0.82rem;
+  padding: 4px 11px 17px;
+  border-radius: 2px 2px 0 0;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--tab) 94%, transparent) 0 calc(100% - 13px), color-mix(in srgb, var(--tab) 34%, transparent) calc(100% - 13px));
+  color: #2a2825;
+  font-size: 0.8rem;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: inset 0 -3px 3px -3px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 1.5px rgba(40, 30, 15, 0.14);
 }
 
 .fc-scroll {
@@ -184,38 +216,70 @@ function onFrontClick() {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
-/* ---- fronte: scheda a righe con intestazione colorata ---- */
+/* ---- la scheda a puntini: un puntino ogni 14 px, il testo cammina sulle righe di puntini ---- */
+.fc-front,
+.fc-back {
+  --dot-x: calc(var(--pad-x) - var(--grid) / 2);
+  --dot-y: 0px;
+}
 .fc-front {
-  --line: 32px;
+  --pad-x: 21px;
   cursor: pointer;
-  padding: 0 20px 28px;
-  background-image: linear-gradient(to bottom, transparent 23px, var(--paper-line) 23px, var(--paper-line) 24px, transparent 24px);
-  background-size: 100% var(--line);
-  background-position: 0 calc(var(--head) + 6px);
-  background-attachment: local;
+  padding: 0 var(--pad-x) 28px;
+}
+.fc-back {
+  --pad-x: 21px;
+  padding: 0 18px 28px var(--pad-x);
 }
 
+/* intestazione stampata: bollino del colore del mazzo, nome del mazzo, campi No. e Data */
 .fc-head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: var(--head);
-  margin: 0 -20px 6px;
-  padding: 0 20px;
-  background: color-mix(in srgb, var(--deck) 85%, var(--paper));
-  border-bottom: 2px solid var(--paper-rule);
-  font-size: 0.88rem;
-  font-weight: 650;
-  color: var(--ink-soft);
+  align-items: flex-end;
+  gap: 10px;
+  height: calc(var(--grid) * 3);
+  padding-bottom: 7px;
 }
-.fc-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fc-num { flex: none; font-variant-numeric: tabular-nums; color: var(--ink-faint); font-weight: 650; font-size: 0.88rem; }
+.fc-sticker {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--deck) 60%, #fff), var(--deck) 62%);
+  box-shadow: 0 0.5px 1px rgba(40, 30, 15, 0.35);
+}
+.fc-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-faint);
+}
+.fc-field { flex: none; display: inline-flex; align-items: baseline; gap: 4px; }
+.fc-field-name { font-size: 0.68rem; font-weight: 650; color: var(--ink-faint); }
+.fc-field-value {
+  display: inline-block;
+  min-width: 2.7em;
+  padding: 0 3px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink-faint) 55%, transparent);
+  color: var(--pen);
+  font-family: var(--font-hand);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 
 .fc-question {
+  margin-top: var(--grid);
   font-family: var(--font-print);
   font-optical-sizing: auto;
   font-size: 1.375rem;
@@ -225,24 +289,7 @@ function onFrontClick() {
 }
 .fc-question :deep(p), .fc-question :deep(ul), .fc-question :deep(ol) { margin: 0; }
 
-/* ---- retro: la risposta scritta sulle righe ---- */
-.fc-back {
-  --line: 28px;
-  padding: 8px 18px 28px 20px;
-  background-image: linear-gradient(to bottom, transparent 21px, var(--paper-line) 21px, var(--paper-line) 22px, transparent 22px);
-  background-size: 100% var(--line);
-  background-position: 0 8px;
-  background-attachment: local;
-}
-
-.fc-back-head {
-  display: flex;
-  justify-content: flex-end;
-  height: var(--line);
-  margin: 0;
-  line-height: var(--line);
-}
-
+/* ---- retro: la risposta scritta sulla griglia ---- */
 .fc-question-small {
   font-family: var(--font-print);
   font-size: 0.95rem;
@@ -254,6 +301,7 @@ function onFrontClick() {
 .fc-question-small :deep(mark) { background: none; font-weight: 600; }
 
 .fc-answer {
+  /* due righe di griglia: c'è posto per la linguetta del foglio rosso */
   margin-top: var(--line);
   font-family: var(--font-print);
   font-optical-sizing: auto;

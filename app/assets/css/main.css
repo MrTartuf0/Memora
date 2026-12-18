@@ -1,9 +1,9 @@
 /*
-  Memora — un tavolo di legno.
-  Di giorno rovere chiaro e luce del sole da una finestra in alto a sinistra;
-  di sera noce e il cerchio di luce calda di una lampada. Sopra: schede di cartoncino a righe,
-  post-it scritti a mano, evidenziatore e uno schedario. Sul legno si scrive poco:
-  i testi lunghi stanno sempre su carta.
+  Memora — un tavolo di legno con sopra cancelleria giapponese moderna.
+  Il tavolo è fatto di tavole da skate riciclate: di giorno lo illumina il sole, di sera una lampada.
+  Sopra: schede color avorio a puntini con i campi stampati No. e Data, bandierine adesive per gli argomenti,
+  nastro washi del colore del mazzo, evidenziatori dai toni tenui, post-it pastello, una graffetta,
+  uno schedario di plastica satinata e timbri tondi. Sul legno si scrive poco: i testi lunghi stanno su carta.
 
   Caratteri (una sola famiglia, ruoli fissi):
   - Source Serif 4  → tutto ciò che è stampato sulle schede (domande, risposte, titoli dei mazzi)
@@ -33,55 +33,67 @@
     linear-gradient(26deg, transparent 46%, rgba(84, 54, 24, 0.05) 49.5%, rgba(84, 54, 24, 0.05) 51.5%, transparent 55%),
     radial-gradient(120% 90% at 100% 100%, rgba(72, 44, 16, 0.16), transparent 62%);
 
-  /* carta */
-  --paper: #fffdf8;
-  --paper-edge: #e8e0cf;
-  --paper-line: #c9d6e8;
-  --paper-rule: #d8414f;
-  --ink: #23201b;
-  --ink-soft: #4b463e;
-  --ink-faint: #6b655b;
+  /* carta avorio a puntini */
+  --paper: #fbf8f0;
+  --paper-edge: #e6dfcf;
+  --dot: #b9c0ca;
+  --grid: 14px;
+  --ink: #2a2825;
+  --ink-soft: #524e47;
+  --ink-faint: #736e65;
 
-  /* penne ed evidenziatore */
-  --pen: #2443a6;
-  --pen-strong: #1a3280;
-  --pen-red: #cf3342;
-  --marker: rgba(255, 226, 74, 0.78);
-  --marker-solid: #ffe24a;
+  /* penne: blu-nero per scrivere, vermiglio per i timbri e le scadenze */
+  --pen: #2b4a80;
+  --pen-strong: #1f3864;
+  --pen-red: #c93d29;
 
-  /* foglio rosso: le parole chiave sono scritte con un rosso che sotto il foglio sparisce */
+  /* evidenziatori dai toni tenui */
+  --mild-yellow: #f2d266;
+  --mild-pink: #eca5b7;
+  --mild-blue: #92c1e5;
+  --mild-green: #a4d297;
+  --mild-violet: #b9a6e3;
+  --mild-orange: #f1af80;
+  --mild-gray: #d3cec3;
+  --marker: rgba(242, 210, 102, 0.62);
+  --marker-solid: #f2d266;
+
+  /* foglio rosso: le parole chiave hanno lo stesso rosso della carta, quindi sotto il foglio spariscono */
   --sheet: rgb(224, 0, 0);
-  --sheet-ink: #ff0a32;
+  --sheet-ink: #fb0a32;
 
-  /* stampe fissate sulle carte */
+  /* stampe fissate con il nastro washi */
   --print: #ffffff;
-  --tape: rgba(250, 245, 226, 0.66);
+  --tape: rgba(222, 210, 184, 0.62);
 
-  /* post-it */
-  --postit-yellow: #fff07e;
-  --postit-pink: #ffc2d6;
-  --postit-green: #c8eeaa;
-  --postit-blue: #bfe1f7;
-  --postit-orange: #ffd29a;
+  /* post-it pastello */
+  --postit-yellow: #f6e59c;
+  --postit-pink: #f3cad3;
+  --postit-green: #cfe5c2;
+  --postit-blue: #c9ddee;
+  --postit-orange: #f5d2b0;
 
-  /* cartoncini colorati dei mazzi */
-  --deck-yellow: #fff1ad;
-  --deck-pink: #ffd9e4;
-  --deck-blue: #d6ebfa;
-  --deck-green: #dcf1cd;
-  --deck-orange: #ffe0bd;
-  --deck-lilac: #e5ddf9;
-  --deck-white: #fffdf8;
+  /* il colore del mazzo: nastro washi, bollino adesivo */
+  --deck-yellow: #efd472;
+  --deck-pink: #eda9ba;
+  --deck-blue: #97c3e5;
+  --deck-green: #a9d39d;
+  --deck-orange: #f1b386;
+  --deck-lilac: #bdaae5;
+  --deck-white: #ddd6c6;
 
-  /* lo schedario: cartone blu-grigio, si stacca dal legno */
-  --box: #4f5f76;
-  --box-dark: #3b4859;
-  --box-ink: #f6f2e9;
+  /* lo schedario: polipropilene satinato, si vede il legno attraverso */
+  --pp: rgba(241, 244, 247, 0.46);
+  --pp-edge: rgba(255, 255, 255, 0.8);
+
+  /* la graffetta */
+  --brass: #b8924c;
+  --brass-light: #ecd7a2;
 
   /* ombre: il sole arriva da in alto a sinistra, le ombre cadono in basso a destra */
-  --lift-1: 1px 2px 2px rgba(74, 48, 22, 0.2), 6px 10px 16px -6px rgba(74, 48, 22, 0.42);
-  --lift-2: 2px 3px 3px rgba(74, 48, 22, 0.22), 14px 22px 32px -12px rgba(74, 48, 22, 0.5);
-  --lift-postit: 2px 3px 2px rgba(74, 58, 12, 0.16), 9px 14px 16px -10px rgba(60, 40, 10, 0.5);
+  --lift-1: 1px 2px 2px rgba(74, 48, 22, 0.18), 6px 10px 16px -6px rgba(74, 48, 22, 0.38);
+  --lift-2: 2px 3px 3px rgba(74, 48, 22, 0.2), 14px 22px 32px -12px rgba(74, 48, 22, 0.46);
+  --lift-postit: 2px 3px 2px rgba(74, 58, 12, 0.14), 9px 14px 16px -10px rgba(60, 40, 10, 0.45);
 
   --font-print: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
   --font-ui: 'Source Sans 3 Variable', 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -110,41 +122,50 @@
     radial-gradient(ellipse 125% 90% at 50% 26%, transparent 38%, rgba(10, 6, 3, 0.72) 100%);
 
   /* la carta sotto una lampadina: calda, mai bianca */
-  --paper: #f2e6cd;
-  --paper-edge: #d9c8a6;
-  --paper-line: #c1c7cd;
-  --paper-rule: #c9414a;
-  --ink: #1f1a14;
-  --ink-soft: #463d33;
-  --ink-faint: #665b4e;
+  --paper: #efe4cc;
+  --paper-edge: #d6c6a6;
+  --dot: #aaa292;
+  --ink: #201b15;
+  --ink-soft: #463e34;
+  --ink-faint: #62584b;
 
-  --pen: #2a46a0;
-  --pen-strong: #1b3178;
-  --pen-red: #c22f3d;
-  --marker: rgba(246, 206, 52, 0.75);
-  --marker-solid: #f2cc34;
+  --pen: #2c4878;
+  --pen-strong: #20375e;
+  --pen-red: #b93624;
 
-  --sheet-ink: #f20a32;
+  --mild-yellow: #e3c45c;
+  --mild-pink: #dc9aa9;
+  --mild-blue: #88b2d2;
+  --mild-green: #9bc28d;
+  --mild-violet: #ab9bd2;
+  --mild-orange: #e2a476;
+  --mild-gray: #c6bead;
+  --marker: rgba(232, 196, 84, 0.6);
+  --marker-solid: #e3c45c;
+
+  --sheet-ink: #ef0a32;
   --print: #f6ecd6;
-  --tape: rgba(240, 228, 196, 0.6);
+  --tape: rgba(210, 194, 160, 0.55);
 
-  --postit-yellow: #f4de7a;
-  --postit-pink: #eeb9c4;
-  --postit-green: #c2dca0;
-  --postit-blue: #b8d2df;
-  --postit-orange: #f0c48c;
+  --postit-yellow: #eedb8e;
+  --postit-pink: #e7bdc4;
+  --postit-green: #c3d8b0;
+  --postit-blue: #bdd0dc;
+  --postit-orange: #ebc59e;
 
-  --deck-yellow: #f3e2a3;
-  --deck-pink: #eecbd0;
-  --deck-blue: #cfdbdf;
-  --deck-green: #d4e0bd;
-  --deck-orange: #f2d0a6;
-  --deck-lilac: #ddd0e0;
-  --deck-white: #f2e6cd;
+  --deck-yellow: #e0c464;
+  --deck-pink: #dc9cab;
+  --deck-blue: #8bb4d3;
+  --deck-green: #9dc28f;
+  --deck-orange: #e1a679;
+  --deck-lilac: #ad9dd4;
+  --deck-white: #cfc6b2;
 
-  --box: #56667d;
-  --box-dark: #3f4b5c;
-  --box-ink: #f5efe2;
+  --pp: rgba(250, 240, 222, 0.2);
+  --pp-edge: rgba(255, 240, 214, 0.42);
+
+  --brass: #a9853f;
+  --brass-light: #dcc38a;
 
   /* la lampada sta sopra il tavolo: ombre corte, dritte e scure */
   --lift-1: 0 1px 2px rgba(0, 0, 0, 0.55), 0 10px 18px -8px rgba(0, 0, 0, 0.8);
@@ -292,18 +313,18 @@ a { color: inherit; }
 /* ---------- pulsanti: tasti di carta che si premono ---------- */
 
 .btn {
-  --edge: color-mix(in srgb, var(--paper-edge) 70%, #8f8878);
+  --edge: color-mix(in srgb, var(--paper-edge) 75%, #8f8878);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 48px;
   padding: 10px 18px;
-  border: 1px solid color-mix(in srgb, var(--paper-edge) 60%, #9a9384);
-  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--paper-edge) 65%, #9a9384);
+  border-radius: 10px;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 2px 0 var(--edge), 0 6px 12px -10px rgba(20, 30, 50, 0.6);
+  box-shadow: 0 2px 0 var(--edge), 0 6px 12px -10px rgba(20, 30, 50, 0.5);
   font-weight: 650;
   line-height: 1.2;
   text-align: center;
@@ -325,7 +346,7 @@ a { color: inherit; }
 .btn-danger { color: var(--pen-red); }
 
 .btn-block { display: flex; width: 100%; }
-.btn-big { min-height: 58px; font-size: 1.125rem; border-radius: 14px; }
+.btn-big { min-height: 58px; font-size: 1.125rem; border-radius: 12px; }
 
 .btn-text {
   border: 0;
@@ -349,17 +370,16 @@ a { color: inherit; }
   position: relative;
   background: var(--paper);
   color: var(--ink);
-  border-radius: 3px;
+  border-radius: 5px;
   box-shadow: var(--lift-1);
 }
 
-/* foglio a righe: le righe scorrono con il testo */
-.lined {
-  --line: 28px;
-  --line-top: 14px;
-  background-image: linear-gradient(to bottom, transparent calc(var(--line) - 1px), var(--paper-line) calc(var(--line) - 1px));
-  background-size: 100% var(--line);
-  background-position: 0 var(--line-top);
+/* carta a puntini: un puntino ogni --grid, i puntini scorrono con il testo.
+   --dot-x e --dot-y spostano la griglia per far cadere le righe di testo sui puntini. */
+.dotted {
+  background-image: radial-gradient(circle, var(--dot) 0 1.05px, transparent 1.5px);
+  background-size: var(--grid) var(--grid);
+  background-position: var(--dot-x, 0) var(--dot-y, 0);
   background-attachment: local;
 }
 
@@ -377,7 +397,7 @@ a { color: inherit; }
   font-size: 1.45rem;
   font-weight: 550;
   line-height: 1.15;
-  border-radius: 1px 1px 3px 1px / 1px 1px 14px 1px;
+  border-radius: 2px 2px 3px 2px / 2px 2px 12px 2px;
   box-shadow: var(--lift-postit);
   transform: rotate(var(--tilt, -2deg));
 }
@@ -398,9 +418,10 @@ a { color: inherit; }
 .md .md-heading { font-weight: 700; margin-top: 0.8em; }
 .md mark {
   color: inherit;
-  background: linear-gradient(transparent 50%, var(--marker) 50%, var(--marker) 90%, transparent 90%);
-  padding: 0 2px;
-  margin: 0 -1px;
+  background: linear-gradient(transparent 46%, var(--marker) 46%, var(--marker) 92%, transparent 92%);
+  padding: 0 3px;
+  margin: 0 -2px;
+  border-radius: 2px;
   font-weight: 650;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -462,39 +483,40 @@ a { color: inherit; }
 .search::placeholder { color: var(--ink-faint); }
 .search:focus { outline: none; border-color: var(--pen); box-shadow: var(--lift-1), 0 0 0 3px color-mix(in srgb, var(--pen) 22%, transparent); }
 
-/* ---------- linguette degli argomenti (come i separatori di uno schedario) ---------- */
+/* ---------- bandierine adesive degli argomenti: punta colorata, corpo dove si scrive ---------- */
 
-.tab-colors { --t0: #f6c453; --t1: #8fc7ef; --t2: #f29bb7; --t3: #9ed37f; --t4: #c4a7f0; --t5: #f6a86a; }
+.tab-colors { --t0: var(--mild-yellow); --t1: var(--mild-blue); --t2: var(--mild-pink); --t3: var(--mild-green); --t4: var(--mild-violet); --t5: var(--mild-orange); }
 
 .chips { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
   flex: none;
   min-height: 38px;
-  padding: 6px 14px;
+  padding: 6px 13px 6px 19px;
   border: 0;
-  border-radius: 8px 8px 2px 2px;
-  background: color-mix(in srgb, var(--chip, var(--paper)) 55%, var(--paper));
+  border-radius: 2px 4px 4px 2px;
+  background:
+    linear-gradient(90deg, var(--chip, var(--mild-gray)) 0 8px, transparent 8px),
+    var(--paper);
   color: var(--ink);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--chip, var(--paper-edge)) 70%, #000 15%);
+  box-shadow: 0 1px 2px rgba(40, 30, 15, 0.18);
   font-size: 0.92rem;
   font-weight: 650;
   cursor: pointer;
   white-space: nowrap;
 }
 .chip[aria-pressed='true'] {
-  background: var(--chip, var(--ink));
-  color: var(--ink);
-  transform: translateY(-3px);
-  box-shadow: 0 4px 0 -1px color-mix(in srgb, var(--chip, var(--ink)) 70%, #000 25%);
+  background: var(--chip, var(--mild-gray));
+  transform: translateY(-2px);
+  box-shadow: 0 3px 4px -1px rgba(40, 30, 15, 0.3);
 }
-.chip.chip-all[aria-pressed='true'] { background: var(--desk-ink); color: var(--desk-ink-contrast); box-shadow: none; }
+.chip.chip-all[aria-pressed='true'] { background: var(--desk-ink); color: var(--desk-ink-contrast); }
 
 /* ---------- avvisi ---------- */
 
 .note {
   padding: 12px 14px;
-  border-radius: 3px;
+  border-radius: 5px;
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--lift-1);
@@ -524,7 +546,7 @@ a { color: inherit; }
   margin: auto auto 0;
   padding: 0;
   border: 0;
-  border-radius: 14px 14px 0 0;
+  border-radius: 12px 12px 0 0;
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 -12px 40px -10px rgba(0, 0, 0, 0.45);
@@ -564,33 +586,34 @@ a { color: inherit; }
 .study-card { flex: 1; min-height: 0; padding: 30px 12px 12px 0; }
 .study-actions { padding: 10px 0 calc(var(--safe-bottom) + 14px); }
 
-/* valutazione: quattro tasti, ognuno sottolineato col suo evidenziatore */
+/* valutazione: quattro tasti, ognuno passato col suo evidenziatore tenue */
 .grade {
-  --stroke: rgba(36, 67, 166, 0.28);
-  --edge: color-mix(in srgb, var(--paper-edge) 70%, #8f8878);
+  --stroke: var(--mild-blue);
+  --edge: color-mix(in srgb, var(--paper-edge) 75%, #8f8878);
   display: grid;
   justify-items: center;
   align-content: center;
   gap: 1px;
   min-height: 58px;
   padding: 8px 4px;
-  border: 1px solid color-mix(in srgb, var(--paper-edge) 60%, #9a9384);
-  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--paper-edge) 65%, #9a9384);
+  border-radius: 10px;
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 2px 0 var(--edge);
   cursor: pointer;
 }
 .grade:active { transform: translateY(2px); box-shadow: 0 0 0 var(--edge); }
-.grade[data-grade='1'] { --stroke: rgba(207, 51, 66, 0.35); }
-.grade[data-grade='2'] { --stroke: rgba(35, 38, 45, 0.18); }
-.grade[data-grade='3'] { --stroke: rgba(36, 67, 166, 0.28); }
-.grade[data-grade='4'] { --stroke: rgba(255, 216, 40, 0.85); }
+.grade[data-grade='1'] { --stroke: var(--mild-pink); }
+.grade[data-grade='2'] { --stroke: var(--mild-gray); }
+.grade[data-grade='3'] { --stroke: var(--mild-blue); }
+.grade[data-grade='4'] { --stroke: var(--mild-green); }
 .grade-label {
   font-weight: 700;
   font-size: 0.98rem;
-  padding: 0 3px;
-  background: linear-gradient(transparent 52%, var(--stroke) 52%, var(--stroke) 92%, transparent 92%);
+  padding: 0 4px;
+  border-radius: 2px;
+  background: linear-gradient(transparent 50%, var(--stroke) 50%, var(--stroke) 94%, transparent 94%);
 }
 .grade-hint { font-size: 0.8rem; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
 

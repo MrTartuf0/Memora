@@ -282,6 +282,7 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
               :flipped="flipped"
               :label="deck.title"
               :number="currentNumber"
+              :seen="store.progressOf(deckId, current.id)?.last ?? null"
               :color="deck.color"
               :tag-index="currentTagIndex"
               :sheet="redSheet"
@@ -381,8 +382,8 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
 .pile-layer {
   position: absolute;
   inset: 0;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--paper) 80%, var(--deck));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper) 84%, var(--deck));
   box-shadow: var(--lift-1);
   transition: transform 0.3s ease;
 }
