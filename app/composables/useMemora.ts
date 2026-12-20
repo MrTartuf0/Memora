@@ -5,6 +5,7 @@ import { cardState, schedule } from '~/utils/srs'
 import { cleanTags, hashId, normalizeText, randomId, slugify, uniqueId } from '~/utils/ids'
 import { cleanImage, isLocalImage, localImageId } from '~/utils/images'
 import { cleanRef, cleanSources } from '~/utils/sources'
+import { cleanQuiz } from '~/utils/exercises'
 import { blobToDataUrl, clearImageBlobs, dataUrlToBlob, deleteImageBlobs, isFreshImage, listImageIds, loadImageBlob, saveImageBlob } from '~/utils/imageStore'
 
 /*
@@ -55,6 +56,8 @@ function sanitizeCard(raw: Partial<CardData>, taken: Set<string>): CardData | nu
   if (image) card.image = image
   const ref = cleanRef(raw.ref)
   if (ref) card.ref = ref
+  const quiz = cleanQuiz(raw.quiz)
+  if (quiz) card.quiz = quiz
   return card
 }
 
@@ -471,6 +474,7 @@ async function exportDeck(deckId: string, opts: { images?: 'embed' | 'omit' } = 
       ...(c.tags?.length ? { tags: c.tags } : {}),
       ...(c.source ? { source: c.source } : {}),
       ...(c.ref ? { ref: { ...c.ref } } : {}),
+      ...(c.quiz ? { quiz: { correct: c.quiz.correct, wrong: [...c.quiz.wrong] } } : {}),
       ...(c.note ? { note: c.note } : {}),
     }
     if (c.image) {

@@ -22,7 +22,10 @@ const MODE_TITLE: Record<StudyMode, string> = {
   retry: 'Ripasso degli errori',
 }
 
-useHead(() => ({ title: `${MODE_TITLE[mode.value]} – Memora` }))
+// arrivo dalla lezione a livelli: questa è la flashcard, il livello 3
+const fromLearn = computed(() => route.query.from === 'learn')
+const modeTitle = computed(() => (fromLearn.value ? 'Livello 3: ricorda' : MODE_TITLE[mode.value]))
+useHead(() => ({ title: `${modeTitle.value} – Memora` }))
 
 // ---- la pila della sessione ----
 const queue = ref<string[]>([])
@@ -297,7 +300,7 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
         <Icon name="close" />
       </NuxtLink>
       <div class="study-title">
-        <span class="study-mode">{{ MODE_TITLE[mode] }}<template v-if="tag">: {{ tag }}</template></span>
+        <span class="study-mode">{{ modeTitle }}<template v-if="tag">: {{ tag }}</template></span>
         <span v-if="!finished && total" class="study-count">{{ queue.length }} {{ queue.length === 1 ? 'carta nella pila' : 'carte nella pila' }}</span>
       </div>
       <div class="bar-tools">
@@ -383,7 +386,7 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
     <section v-else-if="started" class="study-end">
       <template v-if="reviewed">
         <div class="end-head">
-          <h1 class="page-title">Pila finita</h1>
+          <h1 class="page-title">{{ fromLearn ? 'Lezione finita' : 'Pila finita' }}</h1>
           <span v-if="!missed.length" class="end-sticker"><GradeMark :grade="4" /></span>
         </div>
         <p class="lead">
@@ -409,7 +412,10 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
       </template>
 
       <div class="end-actions">
-        <NuxtLink v-if="missed.length" class="btn btn-primary btn-block" :to="retryLink">
+        <NuxtLink v-if="fromLearn" class="btn btn-primary btn-block" :to="{ path: `/deck/${deckId}/learn`, query: tag ? { tag } : {} }">
+          Prossima lezione
+        </NuxtLink>
+        <NuxtLink v-if="missed.length" class="btn btn-block" :class="{ 'btn-primary': !fromLearn }" :to="retryLink">
           {{ missed.length === 1 ? 'Ripassa quella sbagliata' : `Ripassa le ${missed.length} sbagliate` }}
         </NuxtLink>
         <button v-if="moreNew" type="button" class="btn btn-block" @click="buildQueue">

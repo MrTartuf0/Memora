@@ -10,10 +10,18 @@ export interface CardData {
   source?: string
   /** Dove rileggere l'argomento: una fonte del mazzo e la pagina del PDF */
   ref?: SourceRef
+  /** Scelta multipla del primo livello: la risposta giusta in breve e 3 sbagliate verosimili */
+  quiz?: CardQuiz
   /** Post-it attaccato alla carta: un trucco per ricordare, scritto a mano */
   note?: string
   /** Immagine fissata sulla carta: uno schema, una foto, uno screenshot di una slide */
   image?: CardImage
+}
+
+/** Scelta multipla di una carta: opzioni brevi e simili tra loro, così non si indovina dalla lunghezza */
+export interface CardQuiz {
+  correct: string
+  wrong: string[]
 }
 
 /** Una fonte del mazzo (dispensa, slide). Nella repo ci sono titolo e nome del file; il PDF resta sul dispositivo. */
@@ -48,7 +56,7 @@ export interface CardImage {
 }
 
 /** Modifica a una carta. "" e null tolgono un campo (servono a togliere anche quelli dei mazzi della repo). */
-export type CardPatch = Partial<Omit<CardData, 'id' | 'image' | 'ref'>> & { image?: CardImage | null, ref?: SourceRef | null }
+export type CardPatch = Partial<Omit<CardData, 'id' | 'image' | 'ref' | 'quiz'>> & { image?: CardImage | null, ref?: SourceRef | null }
 
 /** Quello che l'editor di una carta restituisce quando salvi */
 export interface CardEditorPatch {

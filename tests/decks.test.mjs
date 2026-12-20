@@ -7,6 +7,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isSafeImageSrc, isRepoImage } from '../app/utils/images.ts'
 import { cleanSources, cleanRef } from '../app/utils/sources.ts'
+import { cleanQuiz } from '../app/utils/exercises.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const decksDir = path.join(root, 'decks')
@@ -50,6 +51,10 @@ for (const file of readdirSync(decksDir).filter(f => f.endsWith('.json'))) {
       if (c.ref !== undefined) {
         assert.deepEqual(cleanRef(c.ref), c.ref, `${where}: ref deve essere { source, page } con una pagina da 1 in su`)
         assert.ok(sourceIds.has(c.ref.source), `${where}: ref rimanda alla fonte "${c.ref.source}", che non è in sources`)
+      }
+      if (c.quiz !== undefined) {
+        assert.deepEqual(cleanQuiz(c.quiz), c.quiz, `${where}: quiz deve essere { correct, wrong: [...] } con opzioni diverse tra loro`)
+        assert.ok(c.quiz.wrong.length >= 3, `${where}: la scelta multipla vuole 3 opzioni sbagliate`)
       }
     }
   })

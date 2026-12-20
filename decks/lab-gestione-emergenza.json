@@ -41,7 +41,7 @@
       "file": "Dispensa_6.pdf"
     }
   ],
-  "updatedAt": "2026-12-20T13:00:00.000Z",
+  "updatedAt": "2026-12-20T16:30:00.000Z",
   "cards": [
     {
       "id": "q01",
@@ -54,6 +54,14 @@
       "ref": {
         "source": "lezione-generale",
         "page": 3
+      },
+      "quiz": {
+        "correct": "Un momento critico che richiede un intervento immediato; in informatica, l'interruzione della disponibilità di sistemi o dati",
+        "wrong": [
+          "Una vulnerabilità scoperta in un sistema, che va corretta entro i tempi fissati dal piano di gestione del rischio aziendale",
+          "Un attacco informatico andato a segno che ha già causato una violazione dei dati personali degli utenti e dei clienti",
+          "Un rischio con probabilità e impatto entrambi alti, individuato durante la fase di risk assessment dell'organizzazione"
+        ]
       }
     },
     {
@@ -67,6 +75,14 @@
       "ref": {
         "source": "lezione-generale",
         "page": 7
+      },
+      "quiz": {
+        "correct": "Fisico (incendio, furto, guasto dell'hardware) e logico (attacco, cancellazione di dati, backup mancato), anche insieme",
+        "wrong": [
+          "Interno (errore del personale, sabotaggio) ed esterno (attacco da internet, calamità), ma mai nello stesso momento",
+          "Programmato (manutenzione dei sistemi, aggiornamenti) e improvviso (guasto, blackout), a seconda del preavviso che si ha",
+          "Tecnico (guasto dell'hardware) e organizzativo (procedura sbagliata), uno alla volta"
+        ]
       }
     },
     {
@@ -80,6 +96,14 @@
       "ref": {
         "source": "lezione-generale",
         "page": 10
+      },
+      "quiz": {
+        "correct": "Cinque, in un ciclo che si ripete: preparazione, identificazione, valutazione, risposta, apprendimento (ISO/IEC 27035)",
+        "wrong": [
+          "Tre, una sola volta: identificazione, analisi e valutazione del rischio, secondo la ISO 31000 e la ISO 31010",
+          "Quattro, in un ciclo che si ripete: plan, do, check, act, secondo il ciclo di Deming applicato agli incidenti",
+          "Sette: dalla ricognizione alle azioni sugli obiettivi, secondo la cyber kill chain"
+        ]
       },
       "image": {
         "src": "/images/lab-gestione-emergenza/q03.webp"
@@ -97,6 +121,14 @@
         "source": "lezione-generale",
         "page": 17
       },
+      "quiz": {
+        "correct": "La gestione copre tutto il ciclo di vita dell'incidente; la risposta è la sua parte tecnica e immediata",
+        "wrong": [
+          "La risposta copre tutto il ciclo di vita dell'incidente; la gestione è la sua parte tecnica e immediata",
+          "Sono sinonimi: la ISO 27035 usa i due termini per indicare la stessa identica fase",
+          "La gestione riguarda solo gli aspetti legali; la risposta solo il ripristino dai backup"
+        ]
+      },
       "image": {
         "src": "/images/lab-gestione-emergenza/q04.webp"
       }
@@ -112,6 +144,14 @@
       "ref": {
         "source": "dispensa-1",
         "page": 1
+      },
+      "quiz": {
+        "correct": "Prevenire gli eventi dannosi o attenuarne e trasferirne le conseguenze, per creare e proteggere valore",
+        "wrong": [
+          "Eliminare ogni rischio dall'organizzazione, così da non dover mai attivare il piano di emergenza",
+          "Ottenere la certificazione ISO 27001 e superare gli audit di sicurezza ogni anno",
+          "Individuare i colpevoli di un incidente e raccogliere le prove per l'autorità giudiziaria"
+        ]
       }
     },
     {
@@ -125,6 +165,14 @@
       "ref": {
         "source": "dispensa-1",
         "page": 3
+      },
+      "quiz": {
+        "correct": "Il PDCA (Plan, Do, Check, Act): un metodo iterativo per il miglioramento continuo dei processi",
+        "wrong": [
+          "Il modello in sette fasi con cui un attaccante pianifica ed esegue un attacco informatico",
+          "La sequenza identificazione, analisi e valutazione con cui si stima un rischio",
+          "Il ciclo di vita di un incidente: preparazione, risposta e analisi post-incidente"
+        ]
       },
       "image": {
         "src": "/images/lab-gestione-emergenza/q06.webp"
@@ -141,6 +189,14 @@
       "ref": {
         "source": "dispensa-1",
         "page": 5
+      },
+      "quiz": {
+        "correct": "Definire l'ambiente interno ed esterno dell'organizzazione per fissare i criteri di rischio (scope, context and criteria)",
+        "wrong": [
+          "Elencare i rischi con le loro cause, i loro effetti e le minacce collegate, come primo passo del processo di risk assessment",
+          "Confrontare i risultati dell'analisi con i criteri di rischio per decidere quali azioni intraprendere",
+          "Stabilire l'ordine in cui verranno applicati i trattamenti e come se ne misurerà il progresso nel tempo"
+        ]
       }
     },
     {
@@ -154,6 +210,14 @@
       "ref": {
         "source": "dispensa-1",
         "page": 5
+      },
+      "quiz": {
+        "correct": "Risk identification, risk analysis e risk evaluation; il risk treatment viene dopo",
+        "wrong": [
+          "Risk identification, risk analysis e risk treatment; la risk evaluation viene prima",
+          "Plan, do, check e act, ripetute finché il rischio non diventa accettabile",
+          "Risk analysis, risk evaluation e risk acceptance; l'identification fa parte del contesto"
+        ]
       },
       "note": "Il treatment NON fa parte dell'assessment!",
       "image": {
@@ -172,6 +236,14 @@
         "source": "dispensa-1",
         "page": 6
       },
+      "quiz": {
+        "correct": "Individuare, riconoscere e descrivere i rischi che possono aiutare o impedire il raggiungimento degli obiettivi",
+        "wrong": [
+          "Comprendere la natura del rischio e determinarne il livello, in modo qualitativo, semi-quantitativo o quantitativo",
+          "Confrontare il livello di rischio con i criteri stabiliti per decidere se e come trattarlo",
+          "Scegliere come trattare il rischio individuato: evitarlo, condividerlo, ridurlo oppure accettarlo"
+        ]
+      },
       "image": {
         "src": "/images/lab-gestione-emergenza/q09.webp"
       }
@@ -187,6 +259,14 @@
       "ref": {
         "source": "dispensa-1",
         "page": 6
+      },
+      "quiz": {
+        "correct": "Comprendere la natura e le caratteristiche del rischio e, dove serve, il suo livello (qualitativa o quantitativa)",
+        "wrong": [
+          "Individuare, riconoscere e descrivere i rischi che possono aiutare o impedire il raggiungimento degli obiettivi",
+          "Confrontare i risultati con i criteri di rischio stabiliti per decidere quali azioni intraprendere",
+          "Documentare come e in che ordine verranno implementati i trattamenti scelti, con i benefici attesi"
+        ]
       },
       "image": {
         "src": "/images/lab-gestione-emergenza/q10.webp"
@@ -204,6 +284,14 @@
         "source": "dispensa-1",
         "page": 6
       },
+      "quiz": {
+        "correct": "Confrontare i risultati dell'analisi con i criteri di rischio per decidere quali azioni intraprendere",
+        "wrong": [
+          "Comprendere la natura del rischio e determinarne il livello con metodi qualitativi o quantitativi",
+          "Individuare i rischi esaminando cause, eventi, minacce e opportunità",
+          "Monitorare nel tempo i trattamenti applicati tramite KPI e piani di riserva"
+        ]
+      },
       "image": {
         "src": "/images/lab-gestione-emergenza/q11.webp"
       }
@@ -219,6 +307,14 @@
       "ref": {
         "source": "dispensa-1",
         "page": 7
+      },
+      "quiz": {
+        "correct": "Il piano che dice come e in che ordine si implementano i trattamenti scelti, così da monitorarne i progressi",
+        "wrong": [
+          "L'elenco dei rischi individuati con cause, effetti e probabilità, compilato prima di ogni decisione sul trattamento",
+          "Il documento che definisce il contesto interno ed esterno dell'organizzazione e i criteri di rischio",
+          "La procedura per ripristinare i sistemi IT dopo un disastro, con i valori di RTO e RPO"
+        ]
       },
       "image": {
         "src": "/images/lab-gestione-emergenza/q12.webp"
@@ -236,6 +332,14 @@
         "source": "dispensa-1",
         "page": 9
       },
+      "quiz": {
+        "correct": "Likelihood è la possibilità che qualcosa accada, anche espressa a parole; probability è un numero tra 0 e 1",
+        "wrong": [
+          "Probability è la possibilità che qualcosa accada, anche espressa a parole; likelihood è un numero tra 0 e 1",
+          "Sono sinonimi: la ISO 31010 li usa entrambi per un numero tra 0 e 100",
+          "Likelihood misura l'impatto di un evento; probability quante volte accade in un anno"
+        ]
+      },
       "note": "likelihood = a parole\nprobability = numero tra 0 e 1",
       "image": {
         "src": "/images/lab-gestione-emergenza/q13.webp"
@@ -252,6 +356,14 @@
       "ref": {
         "source": "dispensa-1",
         "page": 17
+      },
+      "quiz": {
+        "correct": "Una tecnica di gruppo in cui persone competenti, in conversazione libera, fanno emergere rischi e opzioni",
+        "wrong": [
+          "Uno studio in team con domande «cosa succederebbe se…?», dividendo il sistema in nodi da analizzare uno per uno",
+          "La valutazione di come un'interruzione inciderebbe sulle operazioni e sui processi essenziali dell'organizzazione",
+          "Un questionario anonimo ripetuto in più giri finché gli esperti non trovano un accordo"
+        ]
       }
     },
     {
@@ -265,6 +377,14 @@
       "ref": {
         "source": "dispensa-1",
         "page": 18
+      },
+      "quiz": {
+        "correct": "Valutare come un'interruzione inciderebbe sulle operazioni, individuando processi e dati essenziali",
+        "wrong": [
+          "Una tecnica di gruppo in cui persone competenti ragionano liberamente su cosa potrebbe andare storto",
+          "Uno studio sistematico in team con domande «cosa succederebbe se…?» sulle deviazioni dal normale",
+          "Il calcolo del punteggio di gravità delle vulnerabilità tecniche, da 0 a 10, con il CVSS"
+        ]
       }
     },
     {
@@ -278,6 +398,14 @@
       "ref": {
         "source": "dispensa-1",
         "page": 18
+      },
+      "quiz": {
+        "correct": "Structured What-If Technique: uno studio in team con domande «cosa succederebbe se…?» sulle deviazioni",
+        "wrong": [
+          "Un indice che combina probabilità e impatto per ordinare i rischi in una matrice a colori",
+          "Una tecnica di gruppo a conversazione libera, senza una struttura né dei nodi",
+          "La valutazione dell'impatto di un'interruzione sui processi essenziali dell'organizzazione"
+        ]
       }
     },
     {
@@ -291,6 +419,14 @@
       "ref": {
         "source": "dispensa-2",
         "page": 1
+      },
+      "quiz": {
+        "correct": "I sistemi di gestione della sicurezza delle informazioni (ISMS): 27001 requisiti, 27002 controlli, 27005 rischio",
+        "wrong": [
+          "La gestione del rischio in generale per qualsiasi organizzazione, con principi e linee guida e la 31010 per le tecniche",
+          "La qualità dei processi aziendali e la soddisfazione del cliente, con audit annuali da parte di un ente terzo",
+          "La continuità operativa dopo un disastro, con i valori di RTO e RPO"
+        ]
       },
       "image": {
         "src": "/images/lab-gestione-emergenza/q17.webp"
@@ -307,6 +443,14 @@
       "ref": {
         "source": "dispensa-2",
         "page": 23
+      },
+      "quiz": {
+        "correct": "Il processo di gestione del rischio per la sicurezza delle informazioni, che rende operativa la ISO 27001",
+        "wrong": [
+          "I requisiti certificabili di un sistema di gestione della sicurezza, con i controlli dell'Allegato A",
+          "Le linee guida per identificare, raccogliere, acquisire e conservare le prove digitali in un'indagine",
+          "La gestione degli incidenti di sicurezza, dalla preparazione all'apprendimento"
+        ]
       }
     },
     {
@@ -320,6 +464,14 @@
       "ref": {
         "source": "dispensa-3",
         "page": 1
+      },
+      "quiz": {
+        "correct": "Un documento formale con tutte le attività: identificazione, valutazione, mitigazione, monitoraggio e controllo",
+        "wrong": [
+          "Il piano per ripristinare le operazioni IT dopo un disastro, con backup, ridondanza e test regolari del piano",
+          "L'elenco delle vulnerabilità trovate da uno scanner, ciascuna con il suo punteggio CVSS e la patch da applicare",
+          "Il registro degli incidenti già avvenuti, compilato dopo ogni analisi forense"
+        ]
       },
       "image": {
         "src": "/images/lab-gestione-emergenza/q19.webp"
@@ -337,6 +489,14 @@
         "source": "dispensa-4",
         "page": 1
       },
+      "quiz": {
+        "correct": "La parte del Risk Management Plan che ripristina le operazioni IT dopo un disastro (con RTO e RPO)",
+        "wrong": [
+          "La ricerca proattiva delle minacce già presenti nella rete, partendo dall'ipotesi che l'attaccante sia dentro",
+          "La copia forense dei dischi dopo un incidente, da conservare con la catena di custodia e usare in tribunale",
+          "Il piano che specifica come e in che ordine si applicano i trattamenti del rischio"
+        ]
+      },
       "image": {
         "src": "/images/lab-gestione-emergenza/q20.webp"
       }
@@ -352,6 +512,14 @@
       "ref": {
         "source": "dispensa-4",
         "page": 4
+      },
+      "quiz": {
+        "correct": "A caldo, con il sistema in funzione, e a freddo, con il sistema spento o offline",
+        "wrong": [
+          "Completo, incrementale e differenziale, a seconda dei dati che vengono copiati",
+          "Locale e remoto, a seconda di dove vengono conservate le copie",
+          "Fisico e logico, a seconda che si copi l'intero disco o una sola partizione"
+        ]
       },
       "note": "Nella dispensa sono solo due: a caldo e a freddo",
       "image": {
@@ -370,6 +538,14 @@
         "source": "dispensa-5",
         "page": 1
       },
+      "quiz": {
+        "correct": "Identifica le vulnerabilità tecniche e umane, ne valuta il rischio (CVSS) e propone contromisure, di continuo",
+        "wrong": [
+          "Simula attacchi reali sfruttando le vulnerabilità trovate, per vedere quanto il sistema resiste",
+          "Raccoglie e analizza informazioni sulle minacce esterne, come IoC e TTP, per supportare le decisioni del management",
+          "Cerca in modo proattivo un attaccante che si presume sia già dentro la rete"
+        ]
+      },
       "image": {
         "src": "/images/lab-gestione-emergenza/q22.webp"
       }
@@ -385,6 +561,14 @@
       "ref": {
         "source": "dispensa-5",
         "page": 3
+      },
+      "quiz": {
+        "correct": "Hacker assunti da un governo: difendono il Paese, ma possono spiare altri Stati o colpire infrastrutture critiche",
+        "wrong": [
+          "Attivisti che attaccano siti e aziende per diffondere un messaggio politico o sociale, spesso con attacchi DDoS",
+          "Dipendenti o collaboratori che sfruttano il loro accesso interno per rubare dati o danneggiare l'azienda",
+          "Principianti che usano strumenti già pronti scritti da altri, senza capire davvero come funzionano"
+        ]
       }
     },
     {
@@ -398,6 +582,14 @@
       "ref": {
         "source": "dispensa-5",
         "page": 4
+      },
+      "quiz": {
+        "correct": "Raccolta, analisi e diffusione di informazioni sulle minacce, per supportare le decisioni",
+        "wrong": [
+          "Un semplice elenco aggiornato di IP, domini e hash malevoli da bloccare sul firewall e sull'antivirus aziendale",
+          "La ricerca proattiva dell'attaccante dentro la propria rete, partendo dall'ipotesi che sia già entrato",
+          "Il punteggio di gravità di una vulnerabilità, calcolato da 0 a 10"
+        ]
       }
     },
     {
@@ -411,6 +603,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 18
+      },
+      "quiz": {
+        "correct": "La ricerca proattiva di minacce nella propria rete, partendo dall'ipotesi che l'attaccante sia già dentro",
+        "wrong": [
+          "La raccolta e l'analisi di informazioni sulle minacce esterne, per il management",
+          "La simulazione di un attacco reale per verificare quanto il sistema resiste",
+          "Il monitoraggio automatico degli endpoint con un software che rileva e blocca i comportamenti sospetti"
+        ]
       }
     },
     {
@@ -424,6 +624,14 @@
       "ref": {
         "source": "dispensa-5",
         "page": 5
+      },
+      "quiz": {
+        "correct": "Il modello delle 7 fasi di un attaccante, dalla ricognizione alle azioni sugli obiettivi",
+        "wrong": [
+          "Il ciclo in 5 fasi di gestione di un incidente, dalla preparazione all'apprendimento",
+          "La catena di custodia che documenta chi ha avuto una prova, quando e perché",
+          "La sequenza di difese che un attacco deve superare, dal firewall all'antivirus"
+        ]
       },
       "note": "studio → armo → consegno → sfrutto → mi installo → comando → colpisco",
       "image": {
@@ -441,6 +649,14 @@
       "ref": {
         "source": "dispensa-5",
         "page": 6
+      },
+      "quiz": {
+        "correct": "Un test che simula attacchi reali e sfrutta davvero le vulnerabilità, per capire quanto il sistema resiste",
+        "wrong": [
+          "Un'analisi che trova ed elenca le vulnerabilità con scanner automatici e ne valuta il rischio, senza sfruttarle",
+          "Una verifica della conformità alla ISO 27001 fatta ogni anno da un ente di certificazione accreditato",
+          "Un'esercitazione in cui il personale mette alla prova il piano di disaster recovery"
+        ]
       }
     },
     {
@@ -454,6 +670,14 @@
       "ref": {
         "source": "lezione-generale",
         "page": 24
+      },
+      "quiz": {
+        "correct": "Endpoint Detection and Response: monitora gli endpoint e ne osserva il comportamento, non solo le firme",
+        "wrong": [
+          "Un sistema che raccoglie e correla i log di tutta l'organizzazione in un'unica console, per vedere gli allarmi",
+          "Un firewall di nuova generazione che filtra il traffico di rete in base alle applicazioni e agli utenti",
+          "Un antivirus tradizionale che confronta i file con un database di firme note"
+        ]
       }
     },
     {
@@ -467,6 +691,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 2
+      },
+      "quiz": {
+        "correct": "Identificare, acquisire, conservare, analizzare e presentare prove digitali utilizzabili in un contesto legale",
+        "wrong": [
+          "Proteggere i sistemi in tempo reale, rilevando e bloccando gli attacchi prima che riescano a fare danni",
+          "Recuperare i dati dai backup dopo un guasto o un attacco, senza preoccuparsi del loro valore legale",
+          "Valutare i rischi dell'organizzazione e proporre i trattamenti più adatti"
+        ]
       }
     },
     {
@@ -480,6 +712,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 2
+      },
+      "quiz": {
+        "correct": "La forense segue criteri tecnici internazionali (ISO 27037); la legale le leggi del Paese (in Italia la L. 48/2008)",
+        "wrong": [
+          "La legale segue criteri tecnici internazionali (ISO 27037); la forense le leggi del Paese in cui avviene",
+          "La forense si fa solo a dispositivo spento, la legale solo a dispositivo acceso",
+          "Sono sinonimi: in Italia la Legge 48/2008 le definisce allo stesso modo e chiede le stesse garanzie"
+        ]
       }
     },
     {
@@ -493,6 +733,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 3
+      },
+      "quiz": {
+        "correct": "Live, da dispositivo acceso, e post mortem, da dispositivo inerte; fisica, logica o di singoli file",
+        "wrong": [
+          "Completa, incrementale e differenziale, come per i backup, a seconda dei dati che cambiano",
+          "Diretta, dal disco originale collegato al PC dell'analista, e indiretta, solo dalle copie di backup",
+          "Manuale con regedit oppure assistita con RegRipper, partendo dai file del registro"
+        ]
       },
       "image": {
         "src": "/images/lab-gestione-emergenza/q31.webp"
@@ -509,6 +757,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 5
+      },
+      "quiz": {
+        "correct": "La ISO/IEC 27037: linee guida per identificare, raccogliere, acquisire e conservare le prove digitali",
+        "wrong": [
+          "La ISO/IEC 27035: linee guida per gestire gli incidenti di sicurezza, dalla preparazione all'apprendimento",
+          "La ISO/IEC 27001: i requisiti certificabili per un sistema di gestione della sicurezza delle informazioni",
+          "La ISO 31010: tecniche per la valutazione del rischio, come SWIFT e BIA"
+        ]
       }
     },
     {
@@ -522,6 +778,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 5
+      },
+      "quiz": {
+        "correct": "Pertinenza, affidabilità, sufficienza, verificabilità e giustificabilità, con la catena di custodia",
+        "wrong": [
+          "Riservatezza, integrità e disponibilità, come per ogni informazione da proteggere secondo la ISO 27001",
+          "Velocità di acquisizione, basso costo e compatibilità con tutti gli strumenti di analisi forense",
+          "Autenticità, completezza e firma digitale del perito, senza bisogno di documentazione"
+        ]
       },
       "note": "P A S V G\nPer Avere Successo Verifica e Giustifica",
       "image": {
@@ -540,6 +804,14 @@
         "source": "dispensa-6",
         "page": 6
       },
+      "quiz": {
+        "correct": "Il Digital Evidence First Responder: interviene per primo sulla scena, raccoglie e acquisisce le prove",
+        "wrong": [
+          "Il Digital Evidence Specialist: fa le analisi più complesse, anche post mortem, con strumenti dedicati",
+          "Il giudice che valuta se le prove digitali sono ammissibili in tribunale",
+          "Il responsabile della sicurezza che approva il piano di gestione del rischio"
+        ]
+      },
       "note": "DEFR = primo sul posto\nDES = specialista, anche in laboratorio",
       "image": {
         "src": "/images/lab-gestione-emergenza/q34.webp"
@@ -557,6 +829,14 @@
         "source": "dispensa-6",
         "page": 6
       },
+      "quiz": {
+        "correct": "Il Digital Evidence Specialist: ha competenze specialistiche per le attività più complesse, anche post mortem",
+        "wrong": [
+          "Il Digital Evidence First Responder: interviene per primo sulla scena dell'incidente e acquisisce le prove",
+          "Un algoritmo di cifratura simmetrica usato per proteggere le copie forensi durante il trasporto",
+          "Il software che registra in automatico la catena di custodia delle prove"
+        ]
+      },
       "image": {
         "src": "/images/lab-gestione-emergenza/q35.webp"
       }
@@ -572,6 +852,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 7
+      },
+      "quiz": {
+        "correct": "Una rapida valutazione tecnica prima dell'analisi vera, per mettere al sicuro i dati volatili",
+        "wrong": [
+          "L'analisi completa e approfondita di un disco, fatta in laboratorio a sistema spento",
+          "La classificazione automatica degli incidenti per gravità fatta dal SIEM",
+          "Lo spegnimento immediato della macchina infetta per fermare subito il malware"
+        ]
       }
     },
     {
@@ -585,6 +873,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 7
+      },
+      "quiz": {
+        "correct": "RAM, registro, event logs, Prefetch, processi in esecuzione, Amcache e ShimCache",
+        "wrong": [
+          "Ricognizione, armamento, consegna, sfruttamento, installazione, comando e controllo, azioni",
+          "Preparazione, identificazione, valutazione, risposta e apprendimento",
+          "Copia bit a bit del disco, calcolo dell'hash e consegna della copia al giudice"
+        ]
       }
     },
     {
@@ -598,6 +894,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 7
+      },
+      "quiz": {
+        "correct": "L'analisi della RAM: il posto migliore per trovare un malware, anche fileless (prima il dump, poi Volatility)",
+        "wrong": [
+          "L'analisi del traffico tra i sistemi in rete, catturato in file pcap e studiato con Wireshark o NetworkMiner",
+          "Il recupero dei file cancellati dal disco rigido, partendo da una copia bit a bit fatta a sistema spento",
+          "L'analisi del registro di Windows con RegRipper, per profilare l'utente del PC"
+        ]
       }
     },
     {
@@ -611,6 +915,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 9
+      },
+      "quiz": {
+        "correct": "fmem e LiME, entrambe con i privilegi di root",
+        "wrong": [
+          "FTK Imager e DumpIt, senza bisogno di privilegi particolari",
+          "Guymager e dd, avviati da una distribuzione live",
+          "Volatility e RegRipper, direttamente sul sistema acceso"
+        ]
       }
     },
     {
@@ -624,6 +936,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 10
+      },
+      "quiz": {
+        "correct": "Un database gerarchico con le impostazioni di Windows e delle applicazioni, fatto di chiavi e valori",
+        "wrong": [
+          "Il file in cui Windows registra tutti gli eventi del sistema, ognuno con il suo Event ID",
+          "La cartella in cui Windows salva i file che servono a velocizzare l'avvio dei programmi",
+          "L'elenco dei processi in esecuzione, ciascuno con il suo PID e le risorse che sta usando"
+        ]
       },
       "image": {
         "src": "/images/lab-gestione-emergenza/q40.webp"
@@ -640,6 +960,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 11
+      },
+      "quiz": {
+        "correct": "A mano con regedit o con RegRipper, partendo da SAM, SOFTWARE, SYSTEM e NTUSER.DAT",
+        "wrong": [
+          "Con Volatility, partendo dal dump della RAM e dal comando malfind",
+          "Con Wireshark, filtrando il traffico verso i server di Microsoft",
+          "Con il Visualizzatore eventi, leggendo i file .evtx in System32\\winevt\\Logs"
+        ]
       }
     },
     {
@@ -653,6 +981,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 11
+      },
+      "quiz": {
+        "correct": "Chiavi del registro con le preferenze di visualizzazione delle cartelle: provano che una cartella è stata aperta",
+        "wrong": [
+          "Chiavi del registro che provano che un eseguibile era presente sul sistema, anche se poi cancellato",
+          "File della cartella Prefetch che provano che un programma è stato eseguito, e quando",
+          "Log degli eventi di sicurezza che registrano gli accessi riusciti e falliti degli utenti al PC"
+        ]
       },
       "image": {
         "src": "/images/lab-gestione-emergenza/q42.webp"
@@ -670,6 +1006,14 @@
         "source": "dispensa-6",
         "page": 12
       },
+      "quiz": {
+        "correct": "La cache di compatibilità delle applicazioni: prova che un eseguibile era presente, anche se poi cancellato",
+        "wrong": [
+          "La cartella che velocizza l'avvio dei programmi: prova che un programma è stato eseguito, e quando l'ultima volta",
+          "Le chiavi che salvano la vista delle cartelle in Esplora risorse: provano che una cartella è stata aperta",
+          "Il file con gli hash SHA1 dei programmi installati e i dati dei driver"
+        ]
+      },
       "note": "Shim = compatibilità, non esecuzione",
       "image": {
         "src": "/images/lab-gestione-emergenza/q43.webp"
@@ -686,6 +1030,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 13
+      },
+      "quiz": {
+        "correct": "File in cui Windows registra tutti gli eventi, ognuno con un Event ID (Application, System, Security, Setup)",
+        "wrong": [
+          "Un database gerarchico con le impostazioni di configurazione di Windows e dei programmi, fatto di chiavi e valori",
+          "La cartella che conserva i file usati per accelerare l'avvio delle applicazioni usate più spesso",
+          "La cronologia di navigazione salvata dal browser predefinito di Windows"
+        ]
       }
     },
     {
@@ -699,6 +1051,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 14
+      },
+      "quiz": {
+        "correct": "Accelera l'avvio delle applicazioni; in forensic prova che un programma è stato eseguito, e quando",
+        "wrong": [
+          "Migliora la compatibilità dei programmi vecchi; prova che un eseguibile era presente, anche se cancellato",
+          "Salva la vista delle cartelle in Esplora risorse; prova che una cartella è stata aperta",
+          "Registra le installazioni con gli hash SHA1; prova che un file è esistito"
+        ]
       },
       "note": "Prefetch = prova che è stato ESEGUITO",
       "image": {
@@ -716,6 +1076,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 15
+      },
+      "quiz": {
+        "correct": "Un'istanza in esecuzione di un'applicazione che usa risorse di sistema, con un PID univoco",
+        "wrong": [
+          "Il file eseguibile di un programma, salvato su disco nella cartella Program Files",
+          "Un servizio che parte sempre all'avvio di Windows e gira in background, anche senza utenti collegati",
+          "Una chiave del registro che contiene le impostazioni di un'applicazione"
+        ]
       }
     },
     {
@@ -729,6 +1097,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 15
+      },
+      "quiz": {
+        "correct": "Nome, utente, percorso, DLL, connessioni (netstat), avvio automatico, albero dei processi, hash su VirusTotal",
+        "wrong": [
+          "Solo uso di CPU e memoria in Task Manager: i processi più pesanti, che rallentano il PC, sono quelli sospetti",
+          "Solo il nome: se compare nell'elenco dei processi di sistema di Windows, come svchost.exe, è sicuramente legittimo",
+          "Solo la firma digitale: un programma firmato da un editore non può essere malevolo"
+        ]
       }
     },
     {
@@ -742,6 +1118,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 16
+      },
+      "quiz": {
+        "correct": "Un file di registro con metadati e hash SHA1: prova che un file è esistito, non che sia stato eseguito",
+        "wrong": [
+          "Un file di registro che prova che un programma è stato eseguito, con la data e l'ora dell'ultima esecuzione e il percorso",
+          "Le chiavi del registro che memorizzano la vista delle cartelle aperte in Esplora risorse, anche su dischi esterni",
+          "Il file di log in cui Windows registra accessi, errori ed eventi di sistema"
+        ]
       },
       "note": "Amcache: il file c'era, ma non prova che sia stato eseguito",
       "image": {
@@ -759,6 +1143,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 6
+      },
+      "quiz": {
+        "correct": "Guymager (su Windows, FTK Imager)",
+        "wrong": [
+          "FTK Imager (su Windows, Guymager)",
+          "Wireshark (su Windows, NetworkMiner)",
+          "Volatility (su Windows, DumpIt)"
+        ]
       }
     },
     {
@@ -772,6 +1164,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 17
+      },
+      "quiz": {
+        "correct": "Raccoglie e analizza il traffico tra sistemi in rete (pcap, log), con Wireshark e NetworkMiner",
+        "wrong": [
+          "Analizza la RAM di un sistema per trovare malware, anche fileless, con Volatility o Magnet Axiom",
+          "Analizza il registro di Windows per profilare l'utente e i dispositivi USB collegati, con RegRipper",
+          "Analizza i dischi di un PC per recuperare i file cancellati, con Autopsy"
+        ]
       }
     },
     {
@@ -785,6 +1185,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 8
+      },
+      "quiz": {
+        "correct": "`volatility -f memdump.raw --profile=Win7SP1x64 netscan`",
+        "wrong": [
+          "`volatility -f memdump.raw --profile=Win7SP1x64 malfind`",
+          "`volatility -f memdump.raw --profile=Win7SP1x64 pslist`",
+          "`netstat -ano -f memdump.raw`"
+        ]
       }
     },
     {
@@ -798,6 +1206,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 8
+      },
+      "quiz": {
+        "correct": "`volatility -f memdump.raw --profile=Win7SP1x64 malfind`",
+        "wrong": [
+          "`volatility -f memdump.raw --profile=Win7SP1x64 netscan`",
+          "`volatility -f memdump.raw --profile=Win7SP1x64 pstree`",
+          "`volatility -f memdump.raw --profile=Win7SP1x64 hashdump`"
+        ]
       }
     },
     {
@@ -812,6 +1228,14 @@
         "source": "dispensa-6",
         "page": 3
       },
+      "quiz": {
+        "correct": "`certutil -hashfile nomefile SHA256` (su Linux `sha256sum nomefile`)",
+        "wrong": [
+          "`certutil -hashfile nomefile` (senza algoritmo calcola già lo SHA256)",
+          "`hashcalc /sha256 nomefile` (su Linux `hash -sha256 nomefile`)",
+          "`sha256 -f nomefile` (su Linux `md5sum -256 nomefile`)"
+        ]
+      },
       "note": "senza SHA256 calcola lo SHA1!"
     },
     {
@@ -822,6 +1246,14 @@
         "malware"
       ],
       "source": "Laboratori",
+      "quiz": {
+        "correct": "Il malware avvia un processo legittimo sospeso, ne svuota la memoria, ci scrive il suo codice e lo fa ripartire",
+        "wrong": [
+          "Il malware si copia nella chiave Run del registro e in una cartella di sistema, per ripartire a ogni avvio",
+          "Il malware cancella i propri file dal disco dopo essersi caricato in memoria, per non lasciare tracce",
+          "Il malware cifra i file dell'utente e chiede un riscatto per la chiave"
+        ]
+      },
       "image": {
         "src": "/images/lab-gestione-emergenza/q54.webp"
       }
@@ -833,7 +1265,15 @@
       "tags": [
         "malware"
       ],
-      "source": "Laboratori"
+      "source": "Laboratori",
+      "quiz": {
+        "correct": "Uno script malevolo caricato su un web server compromesso, che permette di eseguire comandi da remoto",
+        "wrong": [
+          "Un terminale web ufficiale che l'amministratore usa per gestire il server in sicurezza, protetto da password",
+          "Un'estensione del browser che ruba le password e i cookie di sessione salvati dall'utente",
+          "Un sito clone che imita quello di una banca per rubare le credenziali"
+        ]
+      }
     },
     {
       "id": "q56",
@@ -846,6 +1286,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 15
+      },
+      "quiz": {
+        "correct": "Chiavi Run/RunOnce, cartella Startup, servizi e attività pianificate (si trovano con Autoruns)",
+        "wrong": [
+          "Process hollowing, iniezione di DLL e codice offuscato (si trovano con malfind)",
+          "Cancellazione degli event logs e del Prefetch (si scopre con il Visualizzatore eventi)",
+          "Connessioni regolari verso il server C&C (si trovano con Wireshark)"
+        ]
       },
       "note": "hollowing = nascondersi, non restare dopo il riavvio",
       "image": {
@@ -863,6 +1311,14 @@
       "ref": {
         "source": "lezione-generale",
         "page": 30
+      },
+      "quiz": {
+        "correct": "Autopsy, basato su The Sleuth Kit, anche per i mobili; per gli smartphone pure ALEAPP e iLEAPP",
+        "wrong": [
+          "EnCase per il PC e Cellebrite UFED per lo smartphone, gli strumenti usati dalle forze dell'ordine",
+          "Wireshark per il PC e NetworkMiner per lo smartphone, analizzando il traffico che generano",
+          "Volatility per il PC e FTK Imager per lo smartphone"
+        ]
       }
     },
     {
@@ -876,6 +1332,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 17
+      },
+      "quiz": {
+        "correct": "Wireshark (in alternativa NetworkMiner)",
+        "wrong": [
+          "Autopsy (in alternativa The Sleuth Kit)",
+          "Volatility (in alternativa Magnet Axiom)",
+          "Process Explorer (in alternativa TCPView)"
+        ]
       }
     },
     {
@@ -886,6 +1350,14 @@
         "strumenti"
       ],
       "source": "Laboratori",
+      "quiz": {
+        "correct": "File → Esporta oggetti (Export Objects) → HTTP, SMB…",
+        "wrong": [
+          "Analizza → Segui flusso TCP (Follow TCP Stream)",
+          "Statistiche → Conversazioni",
+          "Modifica → Trova pacchetto"
+        ]
+      },
       "note": "Esporta oggetti ≠ Segui flusso",
       "image": {
         "src": "/images/lab-gestione-emergenza/q59.webp"
@@ -903,6 +1375,14 @@
         "source": "dispensa-6",
         "page": 15
       },
+      "quiz": {
+        "correct": "Connessioni attive (netstat o netscan), beaconing nel traffico, verifica su VirusTotal e analisi del malware",
+        "wrong": [
+          "Con Prefetch e Amcache, che registrano quale programma ha contattato quale server e quando lo ha fatto",
+          "Spegnendo subito il PC infetto e cercando l'indirizzo IP del server sul disco con Autopsy",
+          "Con le ShellBags, che registrano le cartelle di rete aperte dal malware"
+        ]
+      },
       "image": {
         "src": "/images/lab-gestione-emergenza/q60.webp"
       }
@@ -914,7 +1394,15 @@
       "tags": [
         "malware"
       ],
-      "source": "Laboratori"
+      "source": "Laboratori",
+      "quiz": {
+        "correct": "Un dispositivo USB con firmware modificato che si finge tastiera e digita comandi da solo",
+        "wrong": [
+          "Una chiavetta con un virus nascosto in un documento, che parte quando l'utente apre il file",
+          "Una chiavetta che sovraccarica la porta USB con una scarica elettrica per bruciare il computer",
+          "Un cavo USB che intercetta i dati trasferiti tra telefono e computer"
+        ]
+      }
     },
     {
       "id": "q62",
@@ -927,6 +1415,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 15
+      },
+      "quiz": {
+        "correct": "Una suite gratuita di Microsoft per analizzare Windows: Process Explorer, Autoruns, Procmon, TCPView",
+        "wrong": [
+          "Una distribuzione Linux per la digital forensic, avviabile live da chiavetta, con strumenti già installati",
+          "L'antivirus di Microsoft integrato in Windows, che blocca i malware in tempo reale e analizza i file",
+          "Un servizio online che analizza file e hash con decine di antivirus"
+        ]
       }
     },
     {
@@ -936,7 +1432,15 @@
       "tags": [
         "strumenti"
       ],
-      "source": "Laboratori"
+      "source": "Laboratori",
+      "quiz": {
+        "correct": "Uno strumento open source che scansiona i processi attivi per trovare process hollowing e iniezioni di codice",
+        "wrong": [
+          "Un plugin di Volatility che elenca le connessioni di rete aperte dai processi presenti nel dump della RAM",
+          "Un modulo di Autopsy che recupera i file cancellati dal disco e li ordina in una timeline",
+          "Uno strumento che cerca le persistenze del malware nel registro di sistema"
+        ]
+      }
     },
     {
       "id": "q64",
@@ -949,6 +1453,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 15
+      },
+      "quiz": {
+        "correct": "Il Process Identifier: il numero univoco assegnato a ogni processo attivo",
+        "wrong": [
+          "Il Program Install Date: la data in cui un programma è stato installato",
+          "Il Personal Identification Number che serve per accedere a Windows",
+          "Il percorso completo del file eseguibile da cui parte un processo"
+        ]
       }
     },
     {
@@ -958,7 +1470,15 @@
       "tags": [
         "strumenti"
       ],
-      "source": "Laboratori"
+      "source": "Laboratori",
+      "quiz": {
+        "correct": "Una distribuzione Linux basata su Ubuntu per digital forensic e incident response, avviabile live",
+        "wrong": [
+          "Una suite di strumenti gratuiti di Microsoft per analizzare Windows, come Process Explorer e Autoruns",
+          "Un malware di origine giapponese che cifra i dischi delle aziende e chiede un riscatto in criptovaluta",
+          "Un servizio online che analizza file e URL con decine di antivirus"
+        ]
+      }
     },
     {
       "id": "q66",
@@ -971,6 +1491,14 @@
       "ref": {
         "source": "dispensa-6",
         "page": 21
+      },
+      "quiz": {
+        "correct": "Analizza file, URL, domini, IP e hash con decine di antivirus: dall'hash sai se un file è un malware noto",
+        "wrong": [
+          "Un antivirus da installare sul PC che blocca i malware in tempo reale e mette in quarantena i file sospetti",
+          "Uno strumento per acquisire la RAM di un sistema e cercare i processi sospetti con i suoi plugin",
+          "Un database pubblico delle vulnerabilità, ciascuna con il suo punteggio CVSS"
+        ]
       }
     }
   ]

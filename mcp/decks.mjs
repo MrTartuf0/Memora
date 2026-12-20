@@ -113,6 +113,28 @@ export function cleanRefInput(input) {
   return ref
 }
 
+/**
+ * Scelta multipla del primo livello: { correct, wrong[] }. La giusta è la risposta in breve;
+ * le sbagliate (da 2 a 5) sono verosimili e lunghe quanto la giusta. undefined = nessun cambio; null = toglila.
+ */
+export function cleanQuizInput(input) {
+  if (input === undefined || input === null) return input
+  if (typeof input !== 'object' || Array.isArray(input)) throw new Error('quiz deve essere { correct, wrong: [...] }.')
+  const correct = String(input.correct ?? '').trim()
+  if (!correct) throw new Error('quiz.correct è vuota: scrivi la risposta giusta in breve.')
+  if (correct.length > 400) throw new Error('quiz.correct è troppo lunga (max 400 caratteri): è un\'opzione da leggere in un attimo.')
+  const wrong = []
+  for (const w of Array.isArray(input.wrong) ? input.wrong : []) {
+    const t = String(w ?? '').trim()
+    // si confrontano tenendo la punteggiatura: "SYN, ACK" e "ACK, SYN" sono opzioni diverse
+    const same = (x, y) => x.toLowerCase().replace(/\s+/g, ' ') === y.toLowerCase().replace(/\s+/g, ' ')
+    if (!t || t.length > 400 || same(t, correct) || wrong.some(x => same(x, t))) continue
+    wrong.push(t)
+  }
+  if (wrong.length < 2) throw new Error('quiz.wrong deve avere almeno 2 opzioni sbagliate diverse dalla giusta (meglio 3).')
+  return { correct, wrong: wrong.slice(0, 5) }
+}
+
 /** Il rimando deve puntare a una fonte del mazzo: altrimenti l'app non sa quale PDF aprire. */
 function assertRefSource(deck, ref) {
   if (!ref) return
@@ -134,6 +156,8 @@ function cleanCard(input, id) {
   if (image) card.image = image
   const ref = cleanRefInput(input.ref)
   if (ref) card.ref = ref
+  const quiz = cleanQuizInput(input.quiz)
+  if (quiz) card.quiz = quiz
   return card
 }
 
@@ -329,6 +353,8 @@ export function createDeckStore(dir, opts = {}) {
       assertRefSource(deck, ref)
       card.ref = ref
     }
+    if (patch.quiz === null) delete card.quiz
+    else if (patch.quiz !== undefined) card.quiz = cleanQuizInput(patch.quiz)
     const old = card.image?.src
     if (patch.image === null) delete card.image
     else if (patch.image !== undefined) {
@@ -485,6 +511,11 @@ export function createDeckStore(dir, opts = {}) {
       if (String(c.note ?? '').length > 160) problems.push('post-it lungo: un trucco per ricordare sta in una o due righe')
       if (c.image?.src && isRepoSrc(c.image.src) && !(await images.exists(c.image.src))) problems.push(`immagine mancante: ${c.image.src}`)
       if (c.ref?.source && !(deck.sources ?? []).some(s => s.id === c.ref.source)) problems.push(`rimanda alla fonte "${c.ref.source}", che il mazzo non ha (sources)`)
+      if (c.quiz) {
+        const longest = Math.max(...(c.quiz.wrong ?? []).map(w => String(w).length), 0)
+        if (String(c.quiz.correct ?? '').length > longest * 1.4 + 10) problems.push('scelta multipla: la risposta giusta è molto più lunga delle sbagliate, si indovina dalla lunghezza')
+        if ((c.quiz.wrong ?? []).length < 3) problems.push('scelta multipla con meno di 3 opzioni sbagliate')
+      }
       if (problems.length) issues.push({ id: c.id, number: i + 1, front: c.front, problems })
     }
     // file di immagini del mazzo che nessuna carta usa più
@@ -503,6 +534,7 @@ export function createDeckStore(dir, opts = {}) {
       examDate: deck.examDate ?? null,
       sources: (deck.sources ?? []).map(s => s.id),
       withRef: deck.cards.filter(c => c.ref?.source).length,
+      withQuiz: deck.cards.filter(c => c.quiz?.correct).length,
       tags,
       issues,
       unusedImages: unused,

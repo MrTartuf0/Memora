@@ -32,6 +32,14 @@ Memora è un'app di flashcard per preparare un esame. I mazzi sono file JSON nel
       "tags": ["trasporto"],
       "source": "Slide 4",
       "ref": { "source": "slide-4", "page": 12 },
+      "quiz": {
+        "correct": "TCP stabilisce una connessione ed è affidabile; UDP non ha connessione ed è più veloce",
+        "wrong": [
+          "TCP non ha connessione ed è più veloce; UDP stabilisce una connessione ed è affidabile",
+          "Entrambi stabiliscono una connessione, ma solo UDP ritrasmette i pacchetti persi",
+          "TCP lavora a livello di rete, UDP a livello di applicazione: per questo è più lento"
+        ]
+      },
       "note": "TCP = telefonata, UDP = cartolina",
       "image": { "src": "/images/reti-di-calcolatori/q01.svg", "side": "back" }
     }
@@ -54,6 +62,7 @@ Memora è un'app di flashcard per preparare un esame. I mazzi sono file JSON nel
 - `comandi`, percorsi e nomi di file tra backtick; elenchi con `- ` e passaggi in ordine con `1. `.
 - `source`: da dove viene la risposta, in parole (dispensa, slide, laboratorio).
 - `ref`: dove rileggere l'argomento, `{ "source": "<id della fonte>", "page": <n> }`. La pagina è quella del **file PDF** come la mostra il lettore (1 = prima pagina del file), non il numero stampato in fondo alla pagina: dalla carta l'app apre il PDF proprio lì. Scegli la pagina dove l'argomento comincia. Se la risposta non viene da un PDF (per esempio da un laboratorio), lascia `ref` fuori.
+- `quiz`: la scelta multipla del primo livello di «Impara a livelli», dove lo studente **riconosce** la risposta prima di doverla ricordare tutta. `correct` è la risposta in breve (una frase, al massimo due); `wrong` sono 3 risposte sbagliate **verosimili**: stesso argomento, stessa lunghezza e stesso stile della giusta, errori che uno studente farebbe davvero (fasi scambiate, la definizione di un concetto vicino, un numero sbagliato). Mai assurde, e mai più corte della giusta: si indovinerebbe dalla lunghezza. Senza `quiz` l'app ricava le opzioni dalle risposte delle altre carte, ma vengono peggio.
 - `note` è un post-it scritto a mano sulla carta: usalo solo per un trucco che aiuta a ricordare (un acronimo, una frase, la differenza con un concetto che si confonde). Al massimo due righe.
 - `tags`: argomenti brevi, minuscoli, con i trattini. Da 4 a 10 argomenti per mazzo: nell'app diventano le linguette colorate delle carte.
 - **Fedeltà al materiale.** Non inventare fatti. Se una risposta non c'è nel materiale, dillo all'utente invece di completarla a memoria.

@@ -10,6 +10,7 @@ Nell'app: studio con ripetizione spaziata, ripasso di tutte le carte, solo le di
 
 ## Le tecniche di memoria
 
+- **Impara a livelli**, per le carte mai studiate: lezioni di 8 carte, ognuna vista tre volte e sempre più difficile. Livello 1, *riconosci*: scegli la risposta giusta tra quattro (le sbagliate sono verosimili, scritte nel mazzo in `quiz`). Livello 2, *completa*: inserisci le parole chiave che mancano nella risposta, o metti in ordine le fasi quando la risposta è un elenco numerato. Livello 3, *ricorda*: la flashcard, dove le carte entrano nello schedario. Chi sbaglia rifà l'esercizio alla fine del livello; finita una lezione, la prossima prende le 8 carte dopo.
 - **Richiamo attivo e ripetizione spaziata**: prima rispondi, poi giri la carta; le carte tornano quando stai per dimenticarle.
 - **Ripasso verso l'esame**: se il mazzo ha la data dell'esame, nessuna carta viene rimandata a dopo l'esame. Il prossimo ripasso arriva al massimo a metà del tempo che manca, così ogni carta passa ancora qualche volta, anche la mattina stessa.
 - **Parole e immagini insieme** (*dual coding*): a ogni carta si può attaccare un'immagine, sul retro con la risposta o sul fronte come indizio. Dal telefono si scatta o si sceglie una foto (anche lo screenshot di una slide): viene ridotta e salvata sul dispositivo, in IndexedDB, e funziona offline.
@@ -18,7 +19,7 @@ Nell'app: studio con ripetizione spaziata, ripasso di tutte le carte, solo le di
 - **Simulazione orale con il professore**: il professore ti legge la domanda ad alta voce ("Buongiorno. Prima domanda…") e il cronometro parte quando ha finito; il tasto con l'altoparlante gliela fa ripetere. Usa la sintesi vocale del dispositivo (nessun account, nessun costo): la voce si sceglie nelle impostazioni, e su Android se ne scaricano altre da Impostazioni › Sintesi vocale.
 - **Simulazione orale registrata**: rispondi a voce, poi ti riascolti e confronti con la risposta. Le registrazioni restano in memoria e spariscono quando chiudi la simulazione.
 - **Rileggi sulla dispensa**: ogni carta può rimandare alla pagina del PDF dove l'argomento è spiegato (il segnapagina *pag. 12* sul retro). Le dispense si collegano una volta per dispositivo, dalla pagina del mazzo o dalla carta stessa, e l'app le riconosce dal nome del file; restano solo sul dispositivo, non finiscono nella repo né nei backup. Il mazzo elenca le sue fonti in `sources` e ogni carta indica `ref: { source, page }`.
-- **Scorciatoie da tastiera** (sul computer, scritte sui tasti): Spazio o Invio girano la carta e scoprono la prossima parola sotto il foglio rosso, 1–4 danno il voto (1–3 nella simulazione orale).
+- **Scorciatoie da tastiera** (sul computer, scritte sui tasti): Spazio o Invio girano la carta e scoprono la prossima parola sotto il foglio rosso, 1–4 danno il voto (1–3 nella simulazione orale). In *Impara a livelli* i numeri scelgono la risposta o la parola, Backspace toglie l'ultima, Invio controlla e va avanti.
 - **Post-it** per i trucchi da ricordare: acronimi, frasi, differenze da non confondere.
 
 ## Il design

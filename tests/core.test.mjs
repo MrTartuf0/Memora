@@ -7,6 +7,18 @@ import { cleanImage, isSafeImageSrc } from '../app/utils/images.ts'
 import { daysUntil, countdown, toLocalInput } from '../app/utils/dates.ts'
 import { slugify, hashId, uniqueId, normalizeText, cleanTags } from '../app/utils/ids.ts'
 import { cleanSources, cleanRef, matchSource, fileKey, refLabel } from '../app/utils/sources.ts'
+import { keywordsOf, choiceOptions, clozeOf, sequenceOf, lessonCards, cleanQuiz, sameWord } from '../app/utils/exercises.ts'
+
+// generatore casuale ripetibile, per esercizi sempre uguali nei test
+function seeded(seed = 7) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
 
 test('formato con domande numerate in grassetto e risposte rientrate', () => {
   const text = `---
@@ -218,4 +230,55 @@ test('fonti del mazzo e pagine da rileggere', () => {
   const r = parseImport(JSON.stringify({ title: 'X', sources: [{ id: 'd1', title: 'Dispensa 1', file: 'd1.pdf' }], cards: [{ front: 'A?', back: 'B', ref: { source: 'd1', page: 4 } }] }))
   assert.deepEqual(r.sources, [{ id: 'd1', title: 'Dispensa 1', file: 'd1.pdf' }])
   assert.deepEqual(r.cards[0].ref, { source: 'd1', page: 4 })
+})
+
+test('impara a livelli: scelta multipla, completa le parole, metti in ordine', () => {
+  const cards = [
+    { id: 'a', front: 'Fasi della gestione?', back: 'Si svolge in fasi:\n1. **Pianificazione**: si prepara\n2. **Risposta**: si interviene\n3. **Ripristino**: si torna alla normalità', tags: ['fasi'], quiz: { correct: 'Pianificazione, risposta, ripristino', wrong: ['Risposta, ripristino, pianificazione', 'Pianificazione e ripristino soltanto', 'Prevenzione, verifica, chiusura'] } },
+    { id: 'b', front: 'Cos’è il **rischio**?', back: 'La combinazione di **probabilità** e **impatto** di una **minaccia**.', tags: ['fasi'] },
+    { id: 'c', front: 'Cos’è una vulnerabilità?', back: 'Una **debolezza** sfruttabile da una **minaccia**. Va corretta.', tags: ['vuln'] },
+    { id: 'd', front: 'Cos’è il triage?', back: 'Il **triage** decide le **priorità** degli interventi.', tags: ['vuln'] },
+  ]
+  assert.deepEqual(keywordsOf(cards[1].back), ['probabilità', 'impatto', 'minaccia'])
+  assert.ok(sameWord('Probabilità ', 'probabilita'))
+
+  // con quiz: la giusta e le 3 sbagliate scritte per la carta, in ordine casuale
+  const opts = choiceOptions(cards[0], cards, seeded())
+  assert.equal(opts.length, 4)
+  assert.equal(opts.filter(o => o.correct).length, 1)
+  assert.equal(opts.find(o => o.correct).text, 'Pianificazione, risposta, ripristino')
+  // la giusta non sta sempre nello stesso posto
+  const places = new Set(Array.from({ length: 12 }, (_, i) => choiceOptions(cards[0], cards, seeded(i + 1)).findIndex(o => o.correct)))
+  assert.ok(places.size >= 3, `la giusta finisce in ${places.size} posizioni diverse`)
+  // senza quiz: la prima frase della risposta contro quelle delle altre carte, senza doppioni
+  const fallback = choiceOptions(cards[1], cards, seeded())
+  assert.equal(fallback.find(o => o.correct).text, 'La combinazione di probabilità e impatto di una minaccia.')
+  assert.equal(new Set(fallback.map(o => o.text)).size, fallback.length)
+  assert.equal(fallback.length, 4)
+
+  // completa le parole: nasconde parole chiave della carta e aggiunge intruse di altre carte
+  const cloze = clozeOf(cards[1], cards, seeded())
+  assert.ok(cloze.hidden.length >= 1 && cloze.hidden.length <= 4)
+  const hiddenWords = cloze.hidden.map(i => keywordsOf(cards[1].back)[i])
+  for (const w of hiddenWords) assert.ok(cloze.bank.includes(w))
+  assert.ok(cloze.bank.length > hiddenWords.length, 'ci sono parole intruse')
+  assert.ok(cloze.bank.every(w => hiddenWords.includes(w) || !keywordsOf(cards[1].back).includes(w)), 'le intruse non sono parole della carta')
+  assert.equal(clozeOf({ id: 'x', front: 'Q', back: 'senza grassetto' }, cards), null)
+
+  // metti in ordine: solo con un elenco numerato di almeno 3 voci, e bastano i nomi in grassetto
+  assert.deepEqual(sequenceOf(cards[0].back), ['Pianificazione', 'Risposta', 'Ripristino'])
+  assert.equal(sequenceOf(cards[1].back), null)
+  assert.equal(sequenceOf('1. uno\n2. due'), null)
+
+  // la lezione: prima le carte nuove, poi quelle andate male, mai quelle sapute
+  const progress = { a: { lastGrade: 4, last: 5 }, b: { lastGrade: 1, last: 9 }, c: { lastGrade: 2, last: 3 } }
+  assert.deepEqual(lessonCards(cards, id => progress[id], 8).map(c => c.id), ['d', 'c', 'b'])
+  assert.deepEqual(lessonCards(cards, () => undefined, 2).map(c => c.id), ['a', 'b'])
+
+  // quiz scritti a mano o da un LLM: puliti, senza doppioni né la giusta tra le sbagliate
+  assert.deepEqual(cleanQuiz({ correct: ' Sì ', wrong: ['No', 'no', 'Sì', '', 'Forse'] }), { correct: 'Sì', wrong: ['No', 'Forse'] })
+  assert.equal(cleanQuiz({ correct: 'Sì', wrong: [] }), undefined)
+  assert.equal(cleanQuiz('Sì'), undefined)
+  const r = parseImport(JSON.stringify({ title: 'X', cards: [{ front: 'A?', back: 'B', quiz: { correct: 'B', wrong: ['C', 'D', 'E'] } }] }))
+  assert.deepEqual(r.cards[0].quiz, { correct: 'B', wrong: ['C', 'D', 'E'] })
 })

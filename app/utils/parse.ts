@@ -1,6 +1,7 @@
 import type { CardImage, DeckSource, SourceRef } from './types'
 import { cleanImage } from './images.ts'
 import { cleanRef, cleanSources } from './sources.ts'
+import { cleanQuiz } from './exercises.ts'
 
 /**
  * Riconosce e converte testo incollato o file importati in carte.
@@ -25,6 +26,8 @@ export interface ParsedCard {
   image?: CardImage
   /** dove rileggere l'argomento: una fonte del mazzo e la pagina */
   ref?: SourceRef
+  /** scelta multipla: risposta giusta in breve e opzioni sbagliate */
+  quiz?: { correct: string, wrong: string[] }
   id?: string
 }
 
@@ -91,6 +94,8 @@ function cardFromObject(o: unknown): ParsedCard | null {
   if (image) card.image = image
   const ref = cleanRef(obj.ref)
   if (ref) card.ref = ref
+  const quiz = cleanQuiz(obj.quiz)
+  if (quiz) card.quiz = quiz
   if (typeof obj.id === 'string' && obj.id.trim()) card.id = obj.id.trim()
   return card
 }

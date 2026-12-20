@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Box, CardData, CardEditorPatch, CardState, DeckColor } from '~/utils/types'
 import { DECK_COLORS, DECK_COLOR_LABELS } from '~/utils/types'
+import { lessonCards, LESSON_SIZE } from '~/utils/exercises'
 
 const route = useRoute()
 const store = useMemora()
@@ -39,6 +40,8 @@ const stats = computed(() => {
   return s
 })
 const toStudy = computed(() => stats.value.due + Math.min(stats.value.new, store.state.settings.newPerSession))
+// carte per "Impara a livelli": mai passate dalla flashcard, o andate male l'ultima volta
+const toLearn = computed(() => lessonCards(scoped.value, id => store.progressOf(deckId.value, id), Number.POSITIVE_INFINITY).length)
 
 // ---- esame ----
 const examIso = computed(() => store.examOf(deckId.value) ?? undefined)
@@ -205,6 +208,16 @@ function removeDeck() {
         <p v-else class="note">Il mazzo è vuoto. Aggiungi una carta o importane un gruppo.</p>
 
         <ul v-if="stats.total" class="modes">
+          <li>
+            <NuxtLink class="mode" data-kind="learn" :to="{ path: `/deck/${deck.id}/learn`, query: tagQuery }">
+              <span class="mode-name">Impara a livelli</span>
+              <span class="mode-desc">
+                Scegli tra quattro risposte, poi completa le parole chiave, poi la flashcard.
+                <template v-if="toLearn">{{ toLearn }} {{ toLearn === 1 ? 'carta da imparare' : 'carte da imparare' }}, {{ LESSON_SIZE }} per lezione.</template>
+                <template v-else>Le hai già viste tutte: si ripassa a caso.</template>
+              </span>
+            </NuxtLink>
+          </li>
           <li>
             <NuxtLink class="mode" data-kind="all" :to="{ path: `/deck/${deck.id}/study`, query: { mode: 'all', ...tagQuery } }">
               <span class="mode-name">Ripassa tutto</span>
@@ -403,6 +416,7 @@ function removeDeck() {
   box-shadow: var(--lift-1);
   text-decoration: none;
 }
+.mode[data-kind='learn'] { --strip: var(--mild-green); }
 .mode[data-kind='hard'] { --strip: var(--mild-pink); }
 .mode[data-kind='exam'] { --strip: var(--mild-yellow); }
 a.mode:active { transform: translateY(1px); }
