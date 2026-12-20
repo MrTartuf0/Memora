@@ -8,6 +8,7 @@ import { daysUntil, countdown, toLocalInput } from '../app/utils/dates.ts'
 import { slugify, hashId, uniqueId, normalizeText, cleanTags } from '../app/utils/ids.ts'
 import { cleanSources, cleanRef, matchSource, fileKey, refLabel } from '../app/utils/sources.ts'
 import { keywordsOf, choiceOptions, clozeOf, sequenceOf, lessonCards, cleanQuiz, sameWord } from '../app/utils/exercises.ts'
+import { cleanLesson, lessonKey } from '../app/utils/lesson.ts'
 
 // generatore casuale ripetibile, per esercizi sempre uguali nei test
 function seeded(seed = 7) {
@@ -281,4 +282,20 @@ test('impara a livelli: scelta multipla, completa le parole, metti in ordine', (
   assert.equal(cleanQuiz('Sì'), undefined)
   const r = parseImport(JSON.stringify({ title: 'X', cards: [{ front: 'A?', back: 'B', quiz: { correct: 'B', wrong: ['C', 'D', 'E'] } }] }))
   assert.deepEqual(r.cards[0].quiz, { correct: 'B', wrong: ['C', 'D', 'E'] })
+})
+
+test('lezione a livelli salvata: si riprende solo se è valida e recente', () => {
+  const now = Date.parse('2026-12-20T18:00:00Z')
+  const ok = cleanLesson({ ids: ['q01', 'q02', 'q02', 'q03'], level: 2, passed: ['q01', 'q99'], wrong: ['q03'], missed: ['q03'], firstTry: { 1: 3, 2: 9 }, reviewing: false, savedAt: now - 3600e3 }, now)
+  assert.deepEqual(ok.ids, ['q01', 'q02', 'q03'])
+  assert.equal(ok.level, 2)
+  assert.deepEqual(ok.passed, ['q01'], 'solo carte della lezione')
+  assert.deepEqual(ok.wrong, ['q03'])
+  assert.deepEqual(ok.firstTry, { 1: 3, 2: 3 }, 'mai più delle carte della lezione')
+  assert.equal(cleanLesson({ ids: ['q01'], level: 4, savedAt: now }, now), null, 'livello inesistente')
+  assert.equal(cleanLesson({ ids: [], level: 1, savedAt: now }, now), null, 'lezione vuota')
+  assert.equal(cleanLesson({ ids: ['q01'], level: 1, savedAt: now - 8 * 24 * 3600e3 }, now), null, 'più vecchia di una settimana')
+  assert.equal(cleanLesson('q01', now), null)
+  assert.equal(lessonKey('lab', null), 'lab|')
+  assert.equal(lessonKey('lab', 'emergenza'), 'lab|emergenza')
 })

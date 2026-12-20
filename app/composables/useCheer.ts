@@ -20,9 +20,12 @@ const HAPTIC: Record<Grade | 'milestone' | 'finish', number | number[]> = {
   finish: [20, 60, 20],
 }
 
-function reduceMotion() {
+/** il dispositivo chiede di ridurre il movimento (Accessibilità › Riduci movimento) */
+export function reduceMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 }
+
+const HINT_STILL = 'memora:v1:hint-motion'
 
 // ---------- coriandoli di carta (un solo canvas per tutta l'app) ----------
 
@@ -248,14 +251,31 @@ function play(tune: Note[]) {
 
 export function useCheer() {
   const store = useMemora()
+  const { show } = useToast()
   const settings = () => store.state.settings
   const effects = computed(() => settings().effects)
+
+  /** niente coriandoli: il dispositivo chiede meno movimento e nelle impostazioni non li hai voluti lo stesso */
+  const still = () => reduceMotion() && !settings().motionAnyway
+
+  /** la prima volta lo dico, così i coriandoli che mancano non sembrano un guasto */
+  function explainStill() {
+    try {
+      if (localStorage.getItem(HINT_STILL)) return
+      localStorage.setItem(HINT_STILL, '1')
+    }
+    catch {
+      return
+    }
+    show('Niente coriandoli: il dispositivo chiede di ridurre il movimento. Puoi accenderli nelle impostazioni, in Dopo ogni voto', 6500)
+  }
 
   /** dopo un voto: vibrazione, suono e, per le risposte giuste, coriandoli dal tasto premuto */
   function answer(grade: Grade, from?: Element | null) {
     if (settings().haptics) vibrate(HAPTIC[grade])
     if (settings().sounds) play(TUNES[grade])
-    if (!settings().effects || reduceMotion() || grade < 3) return
+    if (!settings().effects || grade < 3) return
+    if (still()) return explainStill()
     burst(centerOf(from), grade === 4 ? 44 : 22)
   }
 
@@ -263,14 +283,14 @@ export function useCheer() {
   function milestone() {
     if (settings().haptics) vibrate(HAPTIC.milestone)
     if (settings().sounds) play(TUNES.milestone)
-    if (settings().effects && !reduceMotion()) rain(90)
+    if (settings().effects && !still()) rain(90)
   }
 
   /** pila finita: più coriandoli se è andata bene (ratio = quota di risposte giuste) */
   function finish(ratio: number) {
     if (settings().haptics) vibrate(HAPTIC.finish)
     if (settings().sounds) play(TUNES.finish)
-    if (settings().effects && !reduceMotion()) rain(ratio >= 0.8 ? 150 : ratio >= 0.5 ? 90 : 45)
+    if (settings().effects && !still()) rain(ratio >= 0.8 ? 150 : ratio >= 0.5 ? 90 : 45)
   }
 
   return { effects, answer, milestone, finish, markMs: (g: Grade) => MARK_MS[g] }

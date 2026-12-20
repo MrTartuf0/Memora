@@ -27,6 +27,17 @@ const haptics = computed({
   get: () => store.state.settings.haptics,
   set: (v: boolean) => store.updateSettings({ haptics: v }),
 })
+const motionAnyway = computed({
+  get: () => store.state.settings.motionAnyway,
+  set: (v: boolean) => store.updateSettings({ motionAnyway: v }),
+})
+// il dispositivo chiede di ridurre il movimento: lo dico qui, con la possibilità di avere i coriandoli lo stesso
+const reducedMotion = ref(false)
+onMounted(() => {
+  const media = matchMedia('(prefers-reduced-motion: reduce)')
+  reducedMotion.value = media.matches
+  media.addEventListener?.('change', (e) => { reducedMotion.value = e.matches })
+})
 const sounds = computed({
   get: () => store.state.settings.sounds,
   set: (v: boolean) => store.updateSettings({ sounds: v }),
@@ -172,6 +183,16 @@ const repoCount = computed(() => store.decks.value.filter(d => d.origin === 'rep
           <span class="field-hint">
             Sulla carta compare un segno a penna rossa: fiore per Facile, cerchio per Bene, triangolo per Difficile, croce per Di nuovo.
             Le risposte giuste lanciano coriandoli, che piovono ogni 5 giuste di fila e a fine pila.
+          </span>
+        </span>
+      </label>
+      <label v-if="reducedMotion" class="check">
+        <input v-model="motionAnyway" type="checkbox" :disabled="!effects">
+        <span>
+          <strong>Coriandoli anche con «Riduci movimento»</strong>
+          <span class="field-hint">
+            Il dispositivo chiede di ridurre il movimento, quindi i coriandoli non partono e restano solo i segni sulla carta.
+            Accendili qui se li vuoi lo stesso: le altre animazioni restano ridotte.
           </span>
         </span>
       </label>

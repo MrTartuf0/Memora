@@ -6,6 +6,7 @@ import { cleanTags, hashId, normalizeText, randomId, slugify, uniqueId } from '~
 import { cleanImage, isLocalImage, localImageId } from '~/utils/images'
 import { cleanRef, cleanSources } from '~/utils/sources'
 import { cleanQuiz } from '~/utils/exercises'
+import { clearDeckLessons } from '~/utils/lesson'
 import { blobToDataUrl, clearImageBlobs, dataUrlToBlob, deleteImageBlobs, isFreshImage, listImageIds, loadImageBlob, saveImageBlob } from '~/utils/imageStore'
 
 /*
@@ -23,7 +24,7 @@ const STORAGE = {
   settings: 'memora:v1:settings',
 } as const
 
-export const DEFAULT_SETTINGS: Settings = { newPerSession: 20, examCount: 3, exams: {}, redSheet: true, effects: true, haptics: true, sounds: false, professor: true, voiceURI: '' }
+export const DEFAULT_SETTINGS: Settings = { newPerSession: 20, examCount: 3, exams: {}, redSheet: true, effects: true, motionAnyway: false, haptics: true, sounds: false, professor: true, voiceURI: '' }
 
 const isDeckColor = (c: unknown): c is DeckColor => typeof c === 'string' && (DECK_COLORS as string[]).includes(c)
 
@@ -187,7 +188,7 @@ function mergeSettings(raw: Partial<Settings>): Settings {
   const exams = isObject(raw.exams)
     ? Object.fromEntries(Object.entries(raw.exams).filter(([, v]) => typeof v === 'string' && (v === '' || !Number.isNaN(Date.parse(v)))))
     : {}
-  const flag = (k: 'redSheet' | 'effects' | 'haptics' | 'sounds' | 'professor') => (typeof raw[k] === 'boolean' ? raw[k] : DEFAULT_SETTINGS[k])
+  const flag = (k: 'redSheet' | 'effects' | 'motionAnyway' | 'haptics' | 'sounds' | 'professor') => (typeof raw[k] === 'boolean' ? raw[k] : DEFAULT_SETTINGS[k])
   const voiceURI = typeof raw.voiceURI === 'string' ? raw.voiceURI.slice(0, 300) : ''
   return {
     ...DEFAULT_SETTINGS,
@@ -195,6 +196,7 @@ function mergeSettings(raw: Partial<Settings>): Settings {
     exams,
     redSheet: flag('redSheet'),
     effects: flag('effects'),
+    motionAnyway: flag('motionAnyway'),
     haptics: flag('haptics'),
     sounds: flag('sounds'),
     professor: flag('professor'),
@@ -560,6 +562,8 @@ function dropProgress(deckId: string) {
   const prefix = `${deckId}/`
   for (const key of Object.keys(state.progress)) if (key.startsWith(prefix)) delete state.progress[key]
   save.progress()
+  // le carte tornano nuove: anche la lezione a livelli in corso riparte da capo
+  clearDeckLessons(deckId)
 }
 
 function isHard(p?: Progress) {
@@ -585,7 +589,7 @@ function updateSettings(patch: Partial<Settings>) {
   }
   if (patch.newPerSession !== undefined) state.settings.newPerSession = clamp(patch.newPerSession, 1, 999, DEFAULT_SETTINGS.newPerSession)
   if (patch.examCount !== undefined) state.settings.examCount = clamp(patch.examCount, 1, 30, DEFAULT_SETTINGS.examCount)
-  for (const k of ['redSheet', 'effects', 'haptics', 'sounds', 'professor'] as const) {
+  for (const k of ['redSheet', 'effects', 'motionAnyway', 'haptics', 'sounds', 'professor'] as const) {
     if (typeof patch[k] === 'boolean') state.settings[k] = patch[k]
   }
   if (typeof patch.voiceURI === 'string') state.settings.voiceURI = patch.voiceURI.slice(0, 300)

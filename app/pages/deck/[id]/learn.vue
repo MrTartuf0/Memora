@@ -4,6 +4,8 @@ import { renderInline, renderMarkdown, escapeHtml } from '~/utils/markdown'
 import { choiceOptions, clozeOf, keywordsOf, lessonCards, sameWord, sequenceOf, LESSON_SIZE } from '~/utils/exercises'
 import type { ChoiceOption, Cloze } from '~/utils/exercises'
 import { shuffle } from '~/utils/srs'
+import { clearLesson, lessonKey, loadLesson, saveLesson } from '~/utils/lesson'
+import type { LessonLevel, SavedLesson } from '~/utils/lesson'
 
 /*
  * Impara a livelli: una lezione di poche carte, ognuna vista tre volte e sempre più difficile.
@@ -11,6 +13,7 @@ import { shuffle } from '~/utils/srs'
  * 2. completa le parole chiave (o metti in ordine le fasi);
  * 3. ricordala tutta: la flashcard, nella pagina di studio, dove si registrano i progressi.
  * Chi sbaglia rifà l'esercizio alla fine del livello.
+ * La lezione si salva a ogni risposta (utils/lesson.ts): chiudendo la pagina si riprende dallo stesso punto.
  */
 
 const route = useRoute()
@@ -58,6 +61,71 @@ const bestStreak = ref(0)
 const started = ref(false)
 let seq = 0
 
+// ---------- la lezione salvata sul dispositivo ----------
+
+const key = computed(() => lessonKey(deckId.value, tag.value))
+/** carte superate e sbagliate nel livello in corso */
+const passedIds = ref<string[]>([])
+const wrongIds = ref<string[]>([])
+/** quando è cominciato il livello 3: le carte con un voto più recente sono fatte */
+const level3Since = ref(0)
+
+function persist(level: LessonLevel) {
+  if (!lesson.value.length) return
+  const savedAt = level === 3 ? level3Since.value : Date.now()
+  saveLesson(key.value, {
+    ids: lesson.value.map(c => c.id),
+    level,
+    passed: [...passedIds.value],
+    wrong: [...wrongIds.value],
+    missed: [...missed.value],
+    firstTry: { 1: firstTry[1], 2: firstTry[2] },
+    reviewing: reviewing.value,
+    savedAt,
+  })
+}
+
+/** carte del livello 3 ancora senza voto */
+function flashLeft(): CardData[] {
+  return lesson.value.filter(c => (store.progressOf(deckId.value, c.id)?.last ?? 0) < level3Since.value)
+}
+
+/** riprende la lezione salvata; false se non c'è o è già finita */
+function resume(saved: SavedLesson, cards: CardData[]): boolean {
+  const byId = new Map(cards.map(c => [c.id, c]))
+  const picked = saved.ids.map(id => byId.get(id)).filter((c): c is CardData => !!c)
+  if (!picked.length) return false
+  lesson.value = picked
+  reviewing.value = saved.reviewing
+  missed.value = [...saved.missed]
+  firstTry[1] = saved.firstTry[1]
+  firstTry[2] = saved.firstTry[2]
+  if (saved.level === 3) {
+    level3Since.value = saved.savedAt
+    if (!flashLeft().length) return false
+    passed[1] = passed[2] = picked.length
+    phase.value = 'done'
+    return true
+  }
+  const level = saved.level
+  const done = new Set(saved.passed.filter(id => byId.has(id)))
+  passedIds.value = [...done]
+  wrongIds.value = saved.wrong.filter(id => byId.has(id))
+  passed[1] = level === 2 ? picked.length : done.size
+  passed[2] = level === 2 ? done.size : 0
+  const todo = picked.filter(c => !done.has(c.id))
+  if (!todo.length) {
+    finishLevel(level)
+    return true
+  }
+  const again = new Set(wrongIds.value)
+  queue.value = (level === 2 ? shuffle(todo) : todo).map(c => makeItem(c, level, again.has(c.id)))
+  resetInputs()
+  phase.value = 'play'
+  show(`Riprendi da dove eri: livello ${level}, ${done.size} su ${picked.length} fatte`)
+  return true
+}
+
 const current = computed(() => (phase.value === 'play' ? queue.value[0] : undefined))
 const total = computed(() => lesson.value.length)
 
@@ -82,6 +150,14 @@ function makeItem(card: CardData, level: Level, retry = false): Item {
 
 function start() {
   const cards = scopedCards()
+  streak.value = bestStreak.value = 0
+  started.value = true
+  const saved = loadLesson(key.value)
+  if (saved && resume(saved, cards)) return
+  clearLesson(key.value)
+  passedIds.value = []
+  wrongIds.value = []
+  level3Since.value = 0
   let picked = lessonCards(cards, id => store.progressOf(deckId.value, id))
   reviewing.value = false
   if (!picked.length && cards.length) {
@@ -92,8 +168,6 @@ function start() {
   lesson.value = picked
   passed[1] = passed[2] = firstTry[1] = firstTry[2] = 0
   missed.value = []
-  streak.value = bestStreak.value = 0
-  started.value = true
   if (!picked.length) {
     phase.value = 'empty'
     return
@@ -101,8 +175,26 @@ function start() {
   queue.value = picked.map(c => makeItem(c, 1))
   resetInputs()
   phase.value = 'play'
+  persist(1)
 }
 onMounted(start)
+
+/** fine di un livello: dopo il primo si passa al secondo, dopo il secondo alle flashcard */
+function finishLevel(level: Level) {
+  passedIds.value = []
+  wrongIds.value = []
+  queue.value = []
+  if (level === 1) {
+    passed[1] = total.value
+    phase.value = 'level2'
+    persist(2)
+    return
+  }
+  passed[2] = total.value
+  level3Since.value = Date.now()
+  phase.value = 'done'
+  persist(3)
+}
 
 function startLevel2() {
   queue.value = shuffle(lesson.value).map(c => makeItem(c, 2))
@@ -150,6 +242,7 @@ function settle(ok: boolean, from?: Element | null) {
   cheer.answer(g, from ?? null)
   if (ok) {
     passed[item.level]++
+    if (!passedIds.value.includes(item.card.id)) passedIds.value.push(item.card.id)
     if (!item.retry) firstTry[item.level]++
     streak.value++
     bestStreak.value = Math.max(bestStreak.value, streak.value)
@@ -161,7 +254,9 @@ function settle(ok: boolean, from?: Element | null) {
   else {
     streak.value = 0
     if (!missed.value.includes(item.card.id)) missed.value.push(item.card.id)
+    if (!wrongIds.value.includes(item.card.id)) wrongIds.value.push(item.card.id)
   }
+  persist(item.level)
   // il tasto Continua prende il fuoco: Invio va avanti, e chi usa un lettore di schermo sente il verdetto
   nextTick(() => continueBtn.value?.focus({ preventScroll: true }))
 }
@@ -273,12 +368,8 @@ function next() {
   queue.value = rest
   resetInputs()
   if (rest.length) return
-  if (item.level === 1) {
-    phase.value = 'level2'
-    return
-  }
-  phase.value = 'done'
-  cheer.finish((firstTry[1] + firstTry[2]) / Math.max(1, total.value * 2))
+  finishLevel(item.level)
+  if (item.level === 2) cheer.finish((firstTry[1] + firstTry[2]) / Math.max(1, total.value * 2))
 }
 
 // ---------- quello che si vede ----------
@@ -348,10 +439,12 @@ const clozeHtml = computed(() => {
 
 const praise = computed(() => PRAISE[(current.value?.key ?? 0) % PRAISE.length])
 
+// le flashcard della lezione ancora senza voto (tutte, appena finito il livello 2)
 const flashLink = computed(() => ({
   path: `/deck/${deckId.value}/study`,
-  query: { mode: 'retry', ids: lesson.value.map(c => c.id).join(','), from: 'learn', ...(tag.value ? { tag: tag.value } : {}) },
+  query: { mode: 'retry', ids: flashLeft().map(c => c.id).join(','), from: 'learn', ...(tag.value ? { tag: tag.value } : {}) },
 }))
+const flashCount = computed(() => flashLeft().length)
 const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value ? { tag: tag.value } : {} }))
 const perfect = computed(() => total.value > 0 && firstTry[1] === total.value && firstTry[2] === total.value)
 
@@ -590,7 +683,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <article class="learn-card paper dotted level-card">
           <span v-if="perfect" class="end-sticker level-sticker"><GradeMark :grade="4" /></span>
           <h1 class="level-title">Ora ricordala tutta</h1>
-          <p class="level-text">
+          <p v-if="flashCount < total" class="level-text">
+            Livello 3: mancano {{ flashCount }} flashcard della lezione.
+            Prova a dire la risposta completa ad alta voce, poi gira la carta e segna come è andata.
+          </p>
+          <p v-else class="level-text">
             Livello 3: le stesse {{ total }} carte come flashcard. Prova a dire la risposta completa ad alta voce,
             poi gira la carta e segna come è andata. È qui che le carte entrano nello schedario.
           </p>

@@ -2,6 +2,7 @@
 import type { Box, CardData, CardEditorPatch, CardState, DeckColor } from '~/utils/types'
 import { DECK_COLORS, DECK_COLOR_LABELS } from '~/utils/types'
 import { lessonCards, LESSON_SIZE } from '~/utils/exercises'
+import { lessonKey, loadLesson } from '~/utils/lesson'
 
 const route = useRoute()
 const store = useMemora()
@@ -42,6 +43,16 @@ const stats = computed(() => {
 const toStudy = computed(() => stats.value.due + Math.min(stats.value.new, store.state.settings.newPerSession))
 // carte per "Impara a livelli": mai passate dalla flashcard, o andate male l'ultima volta
 const toLearn = computed(() => lessonCards(scoped.value, id => store.progressOf(deckId.value, id), Number.POSITIVE_INFINITY).length)
+// lezione lasciata a metà: si riprende da lì
+const lessonNow = computed(() => {
+  const saved = loadLesson(lessonKey(deckId.value, tag.value))
+  if (!saved) return null
+  // aperta ma senza ancora una risposta: è come una lezione nuova
+  if (saved.level === 1 && !saved.passed.length && !saved.wrong.length) return null
+  if (saved.level < 3) return { level: saved.level, done: saved.passed.length, total: saved.ids.length, left: 0 }
+  const left = saved.ids.filter(id => (store.progressOf(deckId.value, id)?.last ?? 0) < saved.savedAt).length
+  return left ? { level: 3, done: 0, total: saved.ids.length, left } : null
+})
 
 // ---- esame ----
 const examIso = computed(() => store.examOf(deckId.value) ?? undefined)
@@ -211,7 +222,12 @@ function removeDeck() {
           <li>
             <NuxtLink class="mode" data-kind="learn" :to="{ path: `/deck/${deck.id}/learn`, query: tagQuery }">
               <span class="mode-name">Impara a livelli</span>
-              <span class="mode-desc">
+              <span v-if="lessonNow" class="mode-desc">
+                <template v-if="lessonNow.level === 3">Lezione in corso: mancano {{ lessonNow.left }} flashcard.</template>
+                <template v-else>Lezione in corso: livello {{ lessonNow.level }}, {{ lessonNow.done }} su {{ lessonNow.total }} fatte.</template>
+                Riprendi da lì.
+              </span>
+              <span v-else class="mode-desc">
                 Scegli tra quattro risposte, poi completa le parole chiave, poi la flashcard.
                 <template v-if="toLearn">{{ toLearn }} {{ toLearn === 1 ? 'carta da imparare' : 'carte da imparare' }}, {{ LESSON_SIZE }} per lezione.</template>
                 <template v-else>Le hai già viste tutte: si ripassa a caso.</template>

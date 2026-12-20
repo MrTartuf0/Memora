@@ -149,6 +149,8 @@ export interface Settings {
   redSheet: boolean
   /** dopo ogni voto un segno a penna rossa sulla carta e, per le risposte giuste, i coriandoli */
   effects: boolean
+  /** coriandoli anche quando il dispositivo chiede di ridurre il movimento (di solito si rispetta la richiesta) */
+  motionAnyway: boolean
   /** vibrazione a ogni voto (dove il telefono la permette) */
   haptics: boolean
   /** suoni a ogni voto: spenti di partenza, per chi studia in biblioteca */
