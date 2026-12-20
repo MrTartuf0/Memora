@@ -8,10 +8,28 @@ export interface CardData {
   tags?: string[]
   /** Da dove viene la risposta, es. "Dispensa 6, p. 12" */
   source?: string
+  /** Dove rileggere l'argomento: una fonte del mazzo e la pagina del PDF */
+  ref?: SourceRef
   /** Post-it attaccato alla carta: un trucco per ricordare, scritto a mano */
   note?: string
   /** Immagine fissata sulla carta: uno schema, una foto, uno screenshot di una slide */
   image?: CardImage
+}
+
+/** Una fonte del mazzo (dispensa, slide). Nella repo ci sono titolo e nome del file; il PDF resta sul dispositivo. */
+export interface DeckSource {
+  /** breve e stabile, es. "dispensa-6" */
+  id: string
+  /** come appare sulla carta, es. "Dispensa 6 – Digital Forensic" */
+  title: string
+  /** nome del file PDF, per riconoscerlo quando lo colleghi sul dispositivo */
+  file?: string
+}
+
+/** Rimando a una fonte del mazzo: page è la pagina del PDF (quella del lettore, non il numero stampato) */
+export interface SourceRef {
+  source: string
+  page?: number
 }
 
 /** Immagine di una carta. Sulla carta appare come una stampa fissata con lo scotch. */
@@ -30,7 +48,7 @@ export interface CardImage {
 }
 
 /** Modifica a una carta. "" e null tolgono un campo (servono a togliere anche quelli dei mazzi della repo). */
-export type CardPatch = Partial<Omit<CardData, 'id' | 'image'>> & { image?: CardImage | null }
+export type CardPatch = Partial<Omit<CardData, 'id' | 'image' | 'ref'>> & { image?: CardImage | null, ref?: SourceRef | null }
 
 /** Quello che l'editor di una carta restituisce quando salvi */
 export interface CardEditorPatch {
@@ -40,6 +58,7 @@ export interface CardEditorPatch {
   source: string
   note: string
   image: CardImage | null
+  ref: SourceRef | null
 }
 
 /** Colore del cartoncino di un mazzo */
@@ -65,6 +84,8 @@ export interface DeckFile {
   color?: DeckColor
   /** data dell'esame proposta dal mazzo (ISO): vale su ogni dispositivo finché non la cambi nell'app */
   examDate?: string
+  /** dispense e slide da cui vengono le risposte: le carte ci rimandano con ref */
+  sources?: DeckSource[]
   updatedAt?: string
   cards: CardData[]
 }
@@ -124,6 +145,10 @@ export interface Settings {
   haptics: boolean
   /** suoni a ogni voto: spenti di partenza, per chi studia in biblioteca */
   sounds: boolean
+  /** nella simulazione orale il professore legge la domanda ad alta voce */
+  professor: boolean
+  /** voce scelta per il professore (voiceURI della sintesi vocale); "" = la sceglie l'app */
+  voiceURI: string
 }
 
 /** Scomparto dello schedario: 0 = carte nuove, fuori dalla scatola; 1-5 = scomparti */

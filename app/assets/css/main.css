@@ -619,6 +619,34 @@ a { color: inherit; }
 
 .end-actions { display: grid; gap: 12px; margin-top: 26px; }
 
+/* scorciatoie da tastiera, scritte su un tastino: si vedono solo dove c'è una tastiera (computer) */
+.key { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .key {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.6em;
+    height: 1.6em;
+    padding: 0 0.4em;
+    border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--paper) 60%, #fff);
+    color: var(--ink-soft);
+    font: 650 0.68rem/1 var(--font-ui);
+    letter-spacing: 0.01em;
+  }
+  .grade { position: relative; }
+  .grade .key { position: absolute; top: 5px; left: 6px; }
+  .btn-primary .key {
+    margin-left: 12px;
+    border-color: rgba(255, 255, 255, 0.45);
+    background: rgba(255, 255, 255, 0.14);
+    color: inherit;
+  }
+  .sheet-left .key { margin-left: 8px; vertical-align: 1px; }
+}
+
 /* il tasto appena premuto resta giù finché il segno è sulla carta */
 .grade.chosen { transform: translateY(2px); box-shadow: 0 0 0 var(--edge); }
 

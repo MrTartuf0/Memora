@@ -6,6 +6,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isSafeImageSrc, isRepoImage } from '../app/utils/images.ts'
+import { cleanSources, cleanRef } from '../app/utils/sources.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const decksDir = path.join(root, 'decks')
@@ -20,6 +21,15 @@ for (const file of readdirSync(decksDir).filter(f => f.endsWith('.json'))) {
     if (deck.color !== undefined) assert.ok(COLORS.includes(deck.color), `colore non valido: ${deck.color}`)
     if (deck.examDate !== undefined) assert.ok(!Number.isNaN(Date.parse(deck.examDate)), `examDate non valida: ${deck.examDate}`)
     assert.ok(Array.isArray(deck.cards), 'cards deve essere un elenco')
+    const sourceIds = new Set()
+    if (deck.sources !== undefined) {
+      assert.ok(Array.isArray(deck.sources), 'sources deve essere un elenco')
+      assert.deepEqual(cleanSources(deck.sources), deck.sources, 'sources: ogni fonte vuole id (minuscole, numeri, trattini), title e il nome del file, senza doppioni')
+      for (const s of deck.sources) {
+        sourceIds.add(s.id)
+        if (s.file) assert.match(s.file, /\.pdf$/i, `fonte ${s.id}: file deve essere il nome di un PDF`)
+      }
+    }
     const ids = new Set()
     for (const [i, c] of deck.cards.entries()) {
       const where = `carta ${i + 1} (${c.id})`
@@ -36,6 +46,10 @@ for (const file of readdirSync(decksDir).filter(f => f.endsWith('.json'))) {
           assert.ok(existsSync(path.join(root, 'public', ...c.image.src.split('/').slice(1))), `${where}: manca il file public${c.image.src}`)
         }
         if (c.image.side !== undefined) assert.ok(['front', 'back'].includes(c.image.side), `${where}: side deve essere front o back`)
+      }
+      if (c.ref !== undefined) {
+        assert.deepEqual(cleanRef(c.ref), c.ref, `${where}: ref deve essere { source, page } con una pagina da 1 in su`)
+        assert.ok(sourceIds.has(c.ref.source), `${where}: ref rimanda alla fonte "${c.ref.source}", che non è in sources`)
       }
     }
   })

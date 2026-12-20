@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import type { CardData, CardEditorPatch, Grade, StudyMode } from '~/utils/types'
+import type { CardData, CardEditorPatch, Grade, SourceRef, StudyMode } from '~/utils/types'
 
 const route = useRoute()
 const store = useMemora()
 const { show } = useToast()
 const cheer = useCheer()
+const dispense = useDispense()
 
 const deckId = computed(() => String(route.params.id))
 const deck = computed(() => store.getDeck(deckId.value))
@@ -72,6 +73,15 @@ function buildQueue() {
 }
 
 onMounted(buildQueue)
+onMounted(() => { void dispense.preload(deckId.value) })
+
+// ---- rimando alla dispensa: apre il PDF alla pagina, o chiede di collegarlo ----
+const readTarget = ref<SourceRef | null>(null)
+function onRead(target: SourceRef) {
+  const result = dispense.open(deckId.value, target)
+  if (result === 'missing') readTarget.value = target
+  else if (result === 'blocked') show('Il browser ha bloccato la nuova scheda: consenti le finestre per questo sito')
+}
 watch(() => route.fullPath, () => {
   if (route.path.endsWith('/study')) buildQueue()
 })
@@ -254,7 +264,7 @@ function onDelete() {
 
 // ---- tastiera (computer) ----
 function onKey(e: KeyboardEvent) {
-  if (editorOpen.value || noteOpen.value || e.metaKey || e.ctrlKey || e.altKey) return
+  if (editorOpen.value || noteOpen.value || readTarget.value || e.metaKey || e.ctrlKey || e.altKey) return
   const target = e.target as HTMLElement | null
   if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
   if (!flipped.value && (e.key === ' ' || e.key === 'Enter')) {
@@ -337,7 +347,9 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
               :tag-index="currentTagIndex"
               :sheet="redSheet"
               :mark="mark"
+              :sources="deck.sources"
               @flip="flip"
+              @read="onRead"
               @note="noteOpen = true"
               @sheet-shown="onSheetShown"
             />
@@ -346,8 +358,8 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
       </section>
 
       <footer class="study-actions">
-        <button v-if="!flipped" type="button" class="btn btn-primary btn-big btn-block" @click="flip">
-          Gira la carta
+        <button v-if="!flipped" type="button" class="btn btn-primary btn-big btn-block" aria-keyshortcuts="Space Enter" @click="flip">
+          Gira la carta<kbd class="key" aria-hidden="true">Spazio</kbd>
         </button>
         <div v-else class="grades" role="group" aria-label="Quanto la sapevi?">
           <button
@@ -357,8 +369,10 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
             class="grade"
             :class="{ chosen: mark === g.grade }"
             :data-grade="g.grade"
+            :aria-keyshortcuts="String(g.grade)"
             @click="grade(g.grade, $event.currentTarget)"
           >
+            <kbd class="key" aria-hidden="true">{{ g.grade }}</kbd>
             <span class="grade-label">{{ g.label }}</span>
             <span v-if="hints" class="grade-hint">{{ hints[g.grade] }}</span>
           </button>
@@ -418,11 +432,13 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
         :open="editorOpen"
         :card="current ?? null"
         :deck-tags="deck.tags"
+        :sources="deck.sources"
         @save="onSave"
         @delete="onDelete"
         @close="editorOpen = false"
       />
       <NoteEditor :open="noteOpen" :note="current?.note" @save="onSaveNote" @close="noteOpen = false" />
+      <SourceSheet :deck-id="deck.id" :sources="deck.sources ?? []" :target="readTarget" @close="readTarget = null" />
     </template>
   </main>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { CardData, DeckColor, Grade } from '~/utils/types'
+import type { CardData, DeckColor, DeckSource, Grade, SourceRef } from '~/utils/types'
+import { refLabel } from '~/utils/sources'
 
 const props = withDefaults(defineProps<{
   card: CardData
@@ -19,9 +20,18 @@ const props = withDefaults(defineProps<{
   seen?: number | null
   /** il voto appena dato: il segno a penna rossa che resta un attimo sulla carta */
   mark?: Grade | null
-}>(), { color: 'white', tagIndex: -1, notes: true, sheet: false, seen: null, mark: null })
+  /** fonti del mazzo: se la carta rimanda a una di queste, sul retro c'è il tasto per rileggere la pagina */
+  sources?: DeckSource[]
+}>(), { color: 'white', tagIndex: -1, notes: true, sheet: false, seen: null, mark: null, sources: () => [] })
 
-const emit = defineEmits<{ flip: [], note: [], sheetShown: [] }>()
+const emit = defineEmits<{ flip: [], note: [], sheetShown: [], read: [ref: SourceRef] }>()
+
+// ---- rimando alla dispensa: la pagina dove rileggere l'argomento ----
+const readRef = computed(() => {
+  const ref = props.card.ref
+  return ref && props.sources.some(s => s.id === ref.source) ? ref : null
+})
+const readLabel = computed(() => (readRef.value ? refLabel(readRef.value, props.sources) : ''))
 
 // ---- campi stampati in alto: No. e Data, compilati a mano ----
 const seenLabel = computed(() => {
@@ -193,6 +203,7 @@ function onFrontClick() {
             <div v-if="sheetDown" class="sheet-bar" :class="{ going: lifting }">
               <span class="sheet-left" aria-live="polite">
                 <template v-if="hiddenLeft">{{ hiddenLeft }} {{ hiddenLeft === 1 ? 'parola nascosta' : 'parole nascoste' }}</template>
+                <kbd v-if="hiddenLeft" class="key" aria-hidden="true" title="Spazio scopre la prossima parola">Spazio</kbd>
               </span>
               <button type="button" class="sheet-all" @click.stop="liftSheet('down')">Scopri tutto</button>
             </div>
@@ -201,7 +212,19 @@ function onFrontClick() {
             <CardImage v-if="card.image && side === 'back'" class="fc-image" :image="card.image" @open="viewer = $event" />
             <div v-if="sheetDown" class="red-sheet" :class="lifting && `lifting-${lifting}`" aria-hidden="true" />
           </div>
-          <p v-if="card.source" class="fc-source">{{ card.source }}</p>
+          <p v-if="card.source || readRef" class="fc-source">
+            <span v-if="card.source">{{ card.source }}</span>
+            <button
+              v-if="readRef"
+              type="button"
+              class="fc-read"
+              :aria-label="`Rileggi sulla dispensa: ${readLabel}`"
+              :title="readLabel"
+              @click.stop="emit('read', readRef)"
+            >
+              <Icon name="book" />{{ readRef.page ? `pag. ${readRef.page}` : 'apri' }}
+            </button>
+          </p>
 
           <div v-if="card.note || notes" class="fc-note-area">
             <button v-if="card.note" type="button" class="fc-note" :disabled="!notes" aria-label="Modifica il post-it" @click="emit('note')">
@@ -483,12 +506,35 @@ function onFrontClick() {
 
 
 .fc-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 10px;
   margin: var(--line) 0 0;
   line-height: var(--line);
   font-size: 0.82rem;
   color: var(--ink-soft);
   text-align: right;
 }
+/* il segnapagina che rimanda alla dispensa: un tocco e si apre il PDF alla pagina giusta */
+.fc-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 11px 0 8px;
+  border: 1.5px solid color-mix(in srgb, var(--pen) 70%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mild-blue) 22%, var(--paper));
+  color: var(--pen-strong);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.fc-read :deep(svg) { width: 15px; height: 15px; }
+.fc-read:active { transform: translateY(1px); }
 
 .fc-note-area {
   display: flex;

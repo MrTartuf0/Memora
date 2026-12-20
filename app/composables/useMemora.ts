@@ -1,9 +1,10 @@
 import { computed, reactive } from 'vue'
-import type { CardData, CardImage, CardPatch, Deck, DeckColor, DeckFile, Grade, Overlay, Progress, Settings } from '~/utils/types'
+import type { CardData, CardImage, CardPatch, Deck, DeckColor, DeckFile, DeckSource, Grade, Overlay, Progress, Settings, SourceRef } from '~/utils/types'
 import { DECK_COLORS } from '~/utils/types'
 import { cardState, schedule } from '~/utils/srs'
 import { cleanTags, hashId, normalizeText, randomId, slugify, uniqueId } from '~/utils/ids'
 import { cleanImage, isLocalImage, localImageId } from '~/utils/images'
+import { cleanRef, cleanSources } from '~/utils/sources'
 import { blobToDataUrl, clearImageBlobs, dataUrlToBlob, deleteImageBlobs, isFreshImage, listImageIds, loadImageBlob, saveImageBlob } from '~/utils/imageStore'
 
 /*
@@ -21,7 +22,7 @@ const STORAGE = {
   settings: 'memora:v1:settings',
 } as const
 
-export const DEFAULT_SETTINGS: Settings = { newPerSession: 20, examCount: 3, exams: {}, redSheet: true, effects: true, haptics: true, sounds: false }
+export const DEFAULT_SETTINGS: Settings = { newPerSession: 20, examCount: 3, exams: {}, redSheet: true, effects: true, haptics: true, sounds: false, professor: true, voiceURI: '' }
 
 const isDeckColor = (c: unknown): c is DeckColor => typeof c === 'string' && (DECK_COLORS as string[]).includes(c)
 
@@ -52,6 +53,8 @@ function sanitizeCard(raw: Partial<CardData>, taken: Set<string>): CardData | nu
   if (typeof raw.note === 'string' && raw.note.trim()) card.note = raw.note.trim()
   const image = cleanImage(raw.image)
   if (image) card.image = image
+  const ref = cleanRef(raw.ref)
+  if (ref) card.ref = ref
   return card
 }
 
@@ -66,6 +69,7 @@ function sanitizeDeck(raw: Partial<DeckFile>, id: string): DeckFile {
     description: (typeof raw.description === 'string' && raw.description.trim()) || undefined,
     color: isDeckColor(raw.color) ? raw.color : undefined,
     examDate: typeof raw.examDate === 'string' && !Number.isNaN(Date.parse(raw.examDate)) ? raw.examDate : undefined,
+    sources: cleanSources(raw.sources),
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : undefined,
     cards,
   }
@@ -143,6 +147,11 @@ function normalizeEdit(e: unknown): CardPatch {
     const image = cleanImage(e.image)
     if (image) out.image = image
   }
+  if (e.ref === null) out.ref = null
+  else if (e.ref !== undefined) {
+    const ref = cleanRef(e.ref)
+    if (ref) out.ref = ref
+  }
   return out
 }
 
@@ -175,8 +184,19 @@ function mergeSettings(raw: Partial<Settings>): Settings {
   const exams = isObject(raw.exams)
     ? Object.fromEntries(Object.entries(raw.exams).filter(([, v]) => typeof v === 'string' && (v === '' || !Number.isNaN(Date.parse(v)))))
     : {}
-  const flag = (k: 'redSheet' | 'effects' | 'haptics' | 'sounds') => (typeof raw[k] === 'boolean' ? raw[k] : DEFAULT_SETTINGS[k])
-  return { ...DEFAULT_SETTINGS, ...raw, exams, redSheet: flag('redSheet'), effects: flag('effects'), haptics: flag('haptics'), sounds: flag('sounds') }
+  const flag = (k: 'redSheet' | 'effects' | 'haptics' | 'sounds' | 'professor') => (typeof raw[k] === 'boolean' ? raw[k] : DEFAULT_SETTINGS[k])
+  const voiceURI = typeof raw.voiceURI === 'string' ? raw.voiceURI.slice(0, 300) : ''
+  return {
+    ...DEFAULT_SETTINGS,
+    ...raw,
+    exams,
+    redSheet: flag('redSheet'),
+    effects: flag('effects'),
+    haptics: flag('haptics'),
+    sounds: flag('sounds'),
+    professor: flag('professor'),
+    voiceURI,
+  }
 }
 
 let loaded = false
@@ -210,11 +230,12 @@ function overlayHasChanges(o?: Overlay): boolean {
 }
 
 /** Toglie i campi vuoti: "" e null nelle modifiche servono proprio a togliere un campo del mazzo della repo. */
-function stripEmpty(card: Omit<CardData, 'image'> & { image?: CardImage | null }): CardData {
+function stripEmpty(card: Omit<CardData, 'image' | 'ref'> & { image?: CardImage | null, ref?: SourceRef | null }): CardData {
   if (!card.tags?.length) delete card.tags
   if (!card.source) delete card.source
   if (!card.note) delete card.note
   if (!card.image) delete card.image
+  if (!card.ref) delete card.ref
   return card as CardData
 }
 
@@ -263,14 +284,21 @@ function touch(deck: DeckFile) {
 
 // ---------- operazioni sui mazzi ----------
 
-function createDeck(input: { title: string, description?: string, cards?: CardInput[] }): string {
+function createDeck(input: { title: string, description?: string, cards?: CardInput[], sources?: DeckSource[] }): string {
   const title = input.title.trim() || 'Nuovo mazzo'
   const id = uniqueId(slugify(title) || 'mazzo', allDeckIds())
   const taken = new Set<string>()
   const cards = (input.cards ?? [])
     .map(c => sanitizeCard({ ...c, id: c.id || randomId() }, taken))
     .filter((c): c is CardData => !!c)
-  state.localDecks[id] = { id, title, description: input.description?.trim() || undefined, updatedAt: new Date().toISOString(), cards }
+  state.localDecks[id] = {
+    id,
+    title,
+    description: input.description?.trim() || undefined,
+    sources: cleanSources(input.sources),
+    updatedAt: new Date().toISOString(),
+    cards,
+  }
   save.local()
   return id
 }
@@ -377,6 +405,7 @@ function cleanPatch(patch: CardPatch): CardPatch {
   if (patch.source !== undefined) out.source = patch.source?.trim() ?? ''
   if (patch.note !== undefined) out.note = patch.note?.trim() ?? ''
   if (patch.image !== undefined) out.image = patch.image === null ? null : (cleanImage(patch.image) ?? null)
+  if (patch.ref !== undefined) out.ref = patch.ref === null ? null : (cleanRef(patch.ref) ?? null)
   return out
 }
 
@@ -441,6 +470,7 @@ async function exportDeck(deckId: string, opts: { images?: 'embed' | 'omit' } = 
       back: c.back,
       ...(c.tags?.length ? { tags: c.tags } : {}),
       ...(c.source ? { source: c.source } : {}),
+      ...(c.ref ? { ref: { ...c.ref } } : {}),
       ...(c.note ? { note: c.note } : {}),
     }
     if (c.image) {
@@ -461,6 +491,7 @@ async function exportDeck(deckId: string, opts: { images?: 'embed' | 'omit' } = 
       ...(deck.description ? { description: deck.description } : {}),
       color: deck.color,
       ...(examOf(deck.id) ? { examDate: new Date(examOf(deck.id)!).toISOString() } : {}),
+      ...(deck.sources?.length ? { sources: deck.sources.map(s => ({ ...s })) } : {}),
       updatedAt: new Date().toISOString(),
       cards,
     },
@@ -550,9 +581,10 @@ function updateSettings(patch: Partial<Settings>) {
   }
   if (patch.newPerSession !== undefined) state.settings.newPerSession = clamp(patch.newPerSession, 1, 999, DEFAULT_SETTINGS.newPerSession)
   if (patch.examCount !== undefined) state.settings.examCount = clamp(patch.examCount, 1, 30, DEFAULT_SETTINGS.examCount)
-  for (const k of ['redSheet', 'effects', 'haptics', 'sounds'] as const) {
+  for (const k of ['redSheet', 'effects', 'haptics', 'sounds', 'professor'] as const) {
     if (typeof patch[k] === 'boolean') state.settings[k] = patch[k]
   }
+  if (typeof patch.voiceURI === 'string') state.settings.voiceURI = patch.voiceURI.slice(0, 300)
   save.settings()
 }
 

@@ -48,6 +48,15 @@ const imageInput = z.object({
   caption: z.string().optional().describe('Didascalia breve, scritta a mano sotto la stampa'),
   side: z.enum(['front', 'back']).optional().describe('back (predefinito) = sul retro con la risposta; front = sul fronte come indizio'),
 }).describe('Immagine della carta. Per un file, un URL da scaricare o uno schema SVG usa attach_image.')
+const refInput = z.object({
+  source: z.string().describe('Id di una fonte del mazzo (sources), es. "dispensa-3"'),
+  page: z.number().int().min(1).optional().describe('Pagina del PDF dove rileggere l\'argomento: quella del lettore PDF (1 = prima pagina del file), non il numero stampato'),
+}).describe('Dove rileggere l\'argomento: dalla carta l\'app apre il PDF a questa pagina')
+const sourcesInput = z.array(z.object({
+  id: z.string().describe('Breve e stabile: minuscole, numeri, trattini, es. "dispensa-3"'),
+  title: z.string().describe('Come appare all\'utente, es. "Dispensa 3 – Risk Management Plan"'),
+  file: z.string().optional().describe('Nome del file PDF (solo il nome, es. "3_Dispensa_RMP.pdf"): l\'app lo riconosce quando l\'utente lo collega. Il PDF non va nella repo.'),
+})).describe('Dispense e slide da cui vengono le risposte')
 const cardInput = z.object({
   front: z.string().min(1).describe('Domanda (markdown)'),
   back: z.string().describe('Risposta (markdown): **parole chiave**, `comandi`, elenchi con "- "'),
@@ -55,6 +64,7 @@ const cardInput = z.object({
   source: z.string().optional().describe('Fonte della risposta, es. "Dispensa 6, p. 12"'),
   note: z.string().optional().describe('Post-it sulla carta: un trucco per ricordare (acronimo, differenza da non confondere). Breve.'),
   image: imageInput.optional(),
+  ref: refInput.optional(),
 })
 const deckColor = z.enum(DECK_COLORS).describe('Colore del cartoncino del mazzo nell\'app')
 const examDate = z.string().describe('Data e ora dell\'esame, es. "2026-12-21T15:00" (ora locale). Sul telefono compare il conto alla rovescia e nessuna carta viene rimandata a dopo l\'esame.')
@@ -98,10 +108,11 @@ server.registerTool('create_deck', {
     deck_id: z.string().optional().describe('Id voluto (minuscole, numeri, trattini)'),
     color: deckColor.optional(),
     exam_date: examDate.optional(),
+    sources: sourcesInput.optional(),
     cards: z.array(cardInput).optional().describe('Carte iniziali'),
   },
-}, safely(async ({ title, description, deck_id, color, exam_date, cards }) => {
-  const { deck, skipped } = await store.create({ title, description, id: deck_id, color, examDate: exam_date, cards: cards ?? [] })
+}, safely(async ({ title, description, deck_id, color, exam_date, sources, cards }) => {
+  const { deck, skipped } = await store.create({ title, description, id: deck_id, color, examDate: exam_date, sources, cards: cards ?? [] })
   return text(`Creato il mazzo "${deck.title}" (id: ${deck.id}) con ${deck.cards.length} carte${skipped ? `; ${skipped} doppioni saltati` : ''}.\nFile: ${path.join(store.decksDir, `${deck.id}.json`)}`)
 }))
 
@@ -123,7 +134,7 @@ server.registerTool('add_cards', {
 
 server.registerTool('update_card', {
   title: 'Modifica una carta',
-  description: 'Modifica domanda, risposta, tag, fonte, post-it o immagine di una carta. Passa solo i campi da cambiare.',
+  description: 'Modifica domanda, risposta, tag, fonte, rimando alla pagina, post-it o immagine di una carta. Passa solo i campi da cambiare.',
   inputSchema: {
     deck_id: deckId,
     card_id: z.string().describe('Id della carta (da get_deck)'),
@@ -133,6 +144,7 @@ server.registerTool('update_card', {
     source: z.string().optional().describe('Sostituisce la fonte; stringa vuota per toglierla'),
     note: z.string().optional().describe('Sostituisce il post-it; stringa vuota per staccarlo'),
     image: imageInput.nullable().optional().describe('Sostituisce l\'immagine; null per toglierla (il file viene cancellato se non serve più)'),
+    ref: refInput.nullable().optional().describe('Sostituisce il rimando alla pagina della dispensa; null per toglierlo'),
   },
 }, safely(async ({ deck_id, card_id, ...patch }) => {
   const card = await store.updateCard(deck_id, card_id, patch)
@@ -161,7 +173,8 @@ server.registerTool('check_deck', {
   const r = await store.check(deck_id)
   const when = r.examDate ? new Date(r.examDate).toLocaleString('it-IT', { dateStyle: 'full', timeStyle: 'short' }) : 'non indicata (exam_date con update_deck)'
   const lines = [
-    `"${r.title}": ${r.cards} carte, ${r.withImage} con immagine, ${r.withNote} con post-it.`,
+    `"${r.title}": ${r.cards} carte, ${r.withImage} con immagine, ${r.withNote} con post-it, ${r.withRef} con la pagina da rileggere.`,
+    `Fonti: ${r.sources.length ? r.sources.join(', ') : 'nessuna (sources con update_deck: così le carte possono rimandare alla pagina della dispensa)'}.`,
     `Esame: ${when}.`,
     `Argomenti: ${Object.entries(r.tags).map(([t, n]) => `${t} (${n})`).join(', ') || 'nessuno'}.`,
   ]
@@ -210,16 +223,17 @@ server.registerTool('import_deck_file', {
 
 server.registerTool('update_deck', {
   title: 'Rinomina un mazzo',
-  description: 'Cambia titolo, descrizione, colore o data dell\'esame di un mazzo (l\'id e il nome del file restano uguali).',
+  description: 'Cambia titolo, descrizione, colore, data dell\'esame o fonti (dispense) di un mazzo. L\'id e il nome del file restano uguali.',
   inputSchema: {
     deck_id: deckId,
     title: z.string().optional(),
     description: z.string().optional(),
     color: deckColor.optional(),
     exam_date: examDate.optional().describe('Data e ora dell\'esame, es. "2026-12-21T15:00"; stringa vuota per toglierla'),
+    sources: sourcesInput.nullable().optional().describe('Sostituisce l\'elenco delle fonti; null o [] per toglierle'),
   },
-}, safely(async ({ deck_id, title, description, color, exam_date }) => {
-  const deck = await store.updateDeck(deck_id, { title, description, color, examDate: exam_date })
+}, safely(async ({ deck_id, title, description, color, exam_date, sources }) => {
+  const deck = await store.updateDeck(deck_id, { title, description, color, examDate: exam_date, sources })
   return text(`Mazzo "${deck.id}" aggiornato: ${deck.title}`)
 }))
 
@@ -286,7 +300,7 @@ Segui la guida di Memora (get_guide, se non l'hai già nelle istruzioni del serv
 1. Contesto dell'esame: tipo d'esame, data, domande note. Se manca qualcosa di importante chiedimelo prima di iniziare.
 2. Controlla con list_decks se c'è già un mazzo per questa materia.
 3. Fai un piano degli argomenti; le domande d'esame note diventano carte per prime.
-4. Crea il mazzo (create_deck, con exam_date se la conosci) o aggiungi le carte (add_cards) a blocchi di 20-30.
+4. Crea il mazzo (create_deck, con exam_date se la conosci e con sources: una fonte per ogni dispensa) o aggiungi le carte (add_cards) a blocchi di 20-30. Ogni carta ha ref con la fonte e la pagina del PDF dove rileggere l'argomento.
 5. Disegna gli schemi per le carte con processi, cicli, sequenze o confronti e attaccali con attach_image.
 6. Controlla il mazzo con check_deck e correggi quello che segnala.
 7. Fammi un riepilogo: quante carte, quali argomenti, quali schemi, quali domande non hanno trovato risposta nel materiale. Poi chiedimi se pubblicare con publish_decks.`,

@@ -80,7 +80,7 @@ function onSave(patch: CardEditorPatch) {
     show('Carta salvata')
   }
   else {
-    store.addCards(deckId.value, [{ ...patch, image: patch.image ?? undefined }])
+    store.addCards(deckId.value, [{ ...patch, image: patch.image ?? undefined, ref: patch.ref ?? undefined }])
     show('Carta aggiunta in fondo al mazzo')
   }
   editorOpen.value = false
@@ -264,6 +264,8 @@ function removeDeck() {
         </ol>
       </section>
 
+      <SourcesPanel :deck="deck" />
+
       <section class="section">
         <h2 class="section-title">Il mazzo</h2>
         <div class="btn-row">
@@ -290,6 +292,7 @@ function removeDeck() {
         :open="editorOpen"
         :card="editing"
         :deck-tags="deck.tags"
+        :sources="deck.sources"
         @save="onSave"
         @delete="onDelete"
         @close="editorOpen = false"

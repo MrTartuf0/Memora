@@ -1,5 +1,6 @@
-import type { CardImage } from './types'
+import type { CardImage, DeckSource, SourceRef } from './types'
 import { cleanImage } from './images.ts'
+import { cleanRef, cleanSources } from './sources.ts'
 
 /**
  * Riconosce e converte testo incollato o file importati in carte.
@@ -22,6 +23,8 @@ export interface ParsedCard {
   note?: string
   /** può contenere un data: URL (export dell'app): l'import lo salva sul dispositivo */
   image?: CardImage
+  /** dove rileggere l'argomento: una fonte del mazzo e la pagina */
+  ref?: SourceRef
   id?: string
 }
 
@@ -32,6 +35,8 @@ export interface ParseResult {
   formatLabel: string
   title?: string
   description?: string
+  /** fonti del mazzo (solo dai file JSON) */
+  sources?: DeckSource[]
   cards: ParsedCard[]
   /** carte senza risposta */
   emptyBacks: number
@@ -84,6 +89,8 @@ function cardFromObject(o: unknown): ParsedCard | null {
   if (note?.trim()) card.note = note.trim()
   const image = cleanImage(obj.image ?? obj.immagine, { allowData: true })
   if (image) card.image = image
+  const ref = cleanRef(obj.ref)
+  if (ref) card.ref = ref
   if (typeof obj.id === 'string' && obj.id.trim()) card.id = obj.id.trim()
   return card
 }
@@ -109,6 +116,7 @@ function parseJson(text: string): Omit<ParseResult, 'formatLabel' | 'emptyBacks'
       format: 'json',
       title: title || undefined,
       description: description || undefined,
+      sources: cleanSources(obj.sources),
       cards: list.map(cardFromObject).filter((c): c is ParsedCard => !!c),
     }
   }

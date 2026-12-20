@@ -7,7 +7,7 @@ Memora è un'app di flashcard per preparare un esame. I mazzi sono file JSON nel
 1. **Contesto dell'esame.** Prima di scrivere carte leggi `materiale/<corso>/esame.md` se esiste: tipo d'esame, data, domande note, cosa chiede il docente. Se non c'è, chiedi all'utente almeno il tipo d'esame (orale, scritto, quiz), la data e se esistono domande d'esame o di esercitazione.
 2. **Materiale.** Leggi le dispense una alla volta (`materiale/<corso>/` oppure i file allegati alla chat). Se il materiale è lungo lavora per capitoli: crea le carte di un capitolo, poi passa al successivo.
 3. **Piano.** Elenca gli argomenti e quante carte per argomento. Se esistono domande d'esame, ogni domanda diventa una carta e viene prima di tutto il resto.
-4. **Mazzo.** Con `list_decks` controlla se il mazzo esiste già. Poi `create_deck` (titolo, colore, `exam_date`) oppure `add_cards` a blocchi di 20-30 carte.
+4. **Mazzo.** Con `list_decks` controlla se il mazzo esiste già. Poi `create_deck` (titolo, colore, `exam_date`, `sources` con una fonte per ogni dispensa) oppure `add_cards` a blocchi di 20-30 carte. Ogni carta indica in `ref` la dispensa e la pagina dove rileggere l'argomento.
 5. **Schemi.** Per le carte che descrivono un processo, un ciclo, una sequenza, una gerarchia, un confronto o una linea del tempo disegna uno schema e attaccalo con `attach_image`.
 6. **Controllo.** `check_deck` segnala risposte troppo lunghe, parole chiave mancanti, doppioni e immagini mancanti. Correggi con `update_card`.
 7. **Riepilogo.** Di' all'utente quante carte hai creato, su quali argomenti, quali schemi hai disegnato e quali domande non hanno trovato risposta nel materiale. Chiedi se pubblicare con `publish_decks`.
@@ -21,6 +21,9 @@ Memora è un'app di flashcard per preparare un esame. I mazzi sono file JSON nel
   "description": "Le domande dell'orale di giugno",
   "color": "green",
   "examDate": "2027-06-14T09:30:00.000Z",
+  "sources": [
+    { "id": "slide-4", "title": "Slide 4 – Livello di trasporto", "file": "04_trasporto.pdf" }
+  ],
   "cards": [
     {
       "id": "q01",
@@ -28,6 +31,7 @@ Memora è un'app di flashcard per preparare un esame. I mazzi sono file JSON nel
       "back": "- **TCP**: orientato alla **connessione**, affidabile, riordina e ritrasmette\n- **UDP**: **senza connessione**, veloce, nessuna garanzia di consegna",
       "tags": ["trasporto"],
       "source": "Slide 4",
+      "ref": { "source": "slide-4", "page": 12 },
       "note": "TCP = telefonata, UDP = cartolina",
       "image": { "src": "/images/reti-di-calcolatori/q01.svg", "side": "back" }
     }
@@ -38,6 +42,7 @@ Memora è un'app di flashcard per preparare un esame. I mazzi sono file JSON nel
 - `id` del mazzo: il nome del file, minuscole, numeri e trattini.
 - `color`: `yellow`, `pink`, `blue`, `green`, `orange`, `lilac` o `white`.
 - `examDate`: data e ora dell'esame. Sul telefono compare il conto alla rovescia e nessuna carta viene rimandata a dopo l'esame.
+- `sources`: le dispense e le slide del corso. `id` breve (minuscole, numeri, trattini), `title` come lo legge lo studente, `file` il nome del PDF. Il PDF **non va nella repo** (è materiale del docente): nell'app lo studente lo collega dal suo dispositivo e l'app lo riconosce dal nome del file.
 - `id` delle carte: servono a tenere i progressi. Correggendo una carta non cambiarle l'id.
 - `image.src`: un file in `public/images/<id-mazzo>/` oppure un indirizzo `https://`. `side` è `back` (predefinito, sul retro con la risposta) o `front` (sul fronte, come indizio).
 
@@ -47,7 +52,8 @@ Memora è un'app di flashcard per preparare un esame. I mazzi sono file JSON nel
 - **Risposta da dire a voce in 30-60 secondi**: da 1 a 6 righe, con elenchi brevi.
 - **Parole chiave in grassetto**: nell'app sono evidenziate e il foglio rosso le copre finché lo studente non prova a ricordarle. Metti in grassetto termini, nomi e numeri da dire all'esame, non frasi intere: di solito da 2 a 6 per carta.
 - `comandi`, percorsi e nomi di file tra backtick; elenchi con `- ` e passaggi in ordine con `1. `.
-- `source`: da dove viene la risposta (dispensa, pagina, slide).
+- `source`: da dove viene la risposta, in parole (dispensa, slide, laboratorio).
+- `ref`: dove rileggere l'argomento, `{ "source": "<id della fonte>", "page": <n> }`. La pagina è quella del **file PDF** come la mostra il lettore (1 = prima pagina del file), non il numero stampato in fondo alla pagina: dalla carta l'app apre il PDF proprio lì. Scegli la pagina dove l'argomento comincia. Se la risposta non viene da un PDF (per esempio da un laboratorio), lascia `ref` fuori.
 - `note` è un post-it scritto a mano sulla carta: usalo solo per un trucco che aiuta a ricordare (un acronimo, una frase, la differenza con un concetto che si confonde). Al massimo due righe.
 - `tags`: argomenti brevi, minuscoli, con i trattini. Da 4 a 10 argomenti per mazzo: nell'app diventano le linguette colorate delle carte.
 - **Fedeltà al materiale.** Non inventare fatti. Se una risposta non c'è nel materiale, dillo all'utente invece di completarla a memoria.

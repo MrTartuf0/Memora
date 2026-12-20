@@ -50,7 +50,7 @@ async function doImport() {
   importing.value = false
   if (failed) show(`${failed} ${failed === 1 ? 'immagine non salvata' : 'immagini non salvate'}: spazio pieno o navigazione privata`)
   if (target.value === 'new') {
-    const id = store.createDeck({ title: title.value, description: parsed.value.description, cards })
+    const id = store.createDeck({ title: title.value, description: parsed.value.description, sources: parsed.value.sources, cards })
     show(`Mazzo creato con ${cards.length} carte`)
     navigateTo(`/deck/${id}`)
     return

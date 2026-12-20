@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import type { CardData, CardEditorPatch, CardImage } from '~/utils/types'
+import type { CardData, CardEditorPatch, CardImage, DeckSource } from '~/utils/types'
 
 const props = defineProps<{
   open: boolean
   /** null = nuova carta */
   card: CardData | null
   deckTags?: string[]
+  /** fonti del mazzo: la carta può rimandare a una pagina di una di queste */
+  sources?: DeckSource[]
 }>()
 
 const emit = defineEmits<{
@@ -20,6 +22,8 @@ const front = ref('')
 const back = ref('')
 const tagsText = ref('')
 const source = ref('')
+const refSource = ref('')
+const refPage = ref<number | ''>('')
 const note = ref('')
 const preview = ref(false)
 
@@ -72,6 +76,8 @@ watch(() => [props.open, props.card] as const, ([open]) => {
   back.value = props.card?.back ?? ''
   tagsText.value = (props.card?.tags ?? []).join(', ')
   source.value = props.card?.source ?? ''
+  refSource.value = props.card?.ref?.source ?? ''
+  refPage.value = props.card?.ref?.page ?? ''
   note.value = props.card?.note ?? ''
   imageSrc.value = props.card?.image?.src ?? null
   imageSide.value = props.card?.image?.side === 'front' ? 'front' : 'back'
@@ -90,7 +96,9 @@ function addTag(tag: string) {
 function submit() {
   if (!front.value.trim()) return
   if (busy.value) return
-  emit('save', { front: front.value, back: back.value, tags: currentTags.value, source: source.value, note: note.value, image: image.value })
+  const page = Number(refPage.value)
+  const ref = refSource.value ? { source: refSource.value, ...(Number.isInteger(page) && page >= 1 ? { page } : {}) } : null
+  emit('save', { front: front.value, back: back.value, tags: currentTags.value, source: source.value, note: note.value, image: image.value, ref })
 }
 </script>
 
@@ -179,6 +187,27 @@ function submit() {
         <input v-model="source" class="input" type="text" placeholder="Dispensa 6, p. 12">
       </label>
 
+      <div v-if="sources?.length" class="field">
+        <span id="card-ref-label" class="field-label">Dove rileggerla</span>
+        <div class="ref-row" role="group" aria-labelledby="card-ref-label">
+          <select v-model="refSource" class="select" aria-label="Dispensa">
+            <option value="">Nessuna dispensa</option>
+            <option v-for="s in sources" :key="s.id" :value="s.id">{{ s.title }}</option>
+          </select>
+          <input
+            v-model.number="refPage"
+            class="input ref-page"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            placeholder="pag."
+            aria-label="Pagina del PDF"
+            :disabled="!refSource"
+          >
+        </div>
+        <span class="field-hint">La pagina è quella del PDF, come la mostra il lettore: dalla carta si apre lì.</span>
+      </div>
+
       <div class="field">
         <label class="field-label" for="card-note">Post-it</label>
         <PostIt class="note-pad" :tilt="-0.6">
@@ -199,6 +228,8 @@ function submit() {
 
 <style scoped>
 .answer-head { display: flex; align-items: center; justify-content: space-between; }
+.ref-row { display: grid; grid-template-columns: 1fr 96px; gap: 8px; }
+.ref-page:disabled { opacity: 0.5; }
 .preview {
   min-height: 160px;
   max-height: 50dvh;

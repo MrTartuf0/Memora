@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ name: 'back' | 'close' | 'settings' | 'plus' | 'import' | 'export' | 'edit' | 'copy' | 'voice' | 'note' | 'image' | 'sheet' | 'play' | 'pause' | 'stop' }>()
+const props = defineProps<{ name: 'back' | 'close' | 'settings' | 'plus' | 'import' | 'export' | 'edit' | 'copy' | 'voice' | 'note' | 'image' | 'sheet' | 'play' | 'pause' | 'stop' | 'book' | 'speaker' }>()
 
 const PATHS: Record<string, string> = {
   back: '<path d="M15 18l-6-6 6-6"/>',
@@ -17,6 +17,8 @@ const PATHS: Record<string, string> = {
   play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
   pause: '<path d="M9 5.5v13M15 5.5v13"/>',
   stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor"/>',
+  book: '<path d="M12 6.5C10 5 7 4.6 3.5 5v13c3.5-.4 6.5 0 8.5 1.5 2-1.5 5-1.9 8.5-1.5V5C17 4.6 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
+  speaker: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/>',
 }
 
 const svg = computed(() => PATHS[props.name] ?? '')

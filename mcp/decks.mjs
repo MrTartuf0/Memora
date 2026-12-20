@@ -70,6 +70,58 @@ export function cleanImageInput(image) {
   return out
 }
 
+const SOURCE_ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/
+
+/**
+ * Fonti del mazzo (dispense, slide): [{ id, title, file }]. Il PDF non va nella repo: file è solo il nome,
+ * serve all'app per riconoscerlo quando chi studia lo collega sul suo dispositivo.
+ * undefined = nessun cambio; null o [] = togli le fonti.
+ */
+export function cleanSourcesInput(input) {
+  if (input === undefined) return undefined
+  if (input === null) return null
+  if (!Array.isArray(input)) throw new Error('sources deve essere un elenco di { id, title, file }.')
+  const out = []
+  const seen = new Set()
+  for (const s of input) {
+    const id = String(s?.id ?? '').trim().toLowerCase()
+    const title = String(s?.title ?? '').trim()
+    if (!SOURCE_ID_RE.test(id)) throw new Error(`Id di fonte non valido: "${s?.id}". Usa minuscole, numeri e trattini, es. "dispensa-3".`)
+    if (!title) throw new Error(`La fonte "${id}" non ha un titolo.`)
+    if (seen.has(id)) throw new Error(`La fonte "${id}" compare due volte.`)
+    seen.add(id)
+    const source = { id, title: title.slice(0, 140) }
+    const file = String(s?.file ?? '').trim().replace(/^.*[\\/]/, '')
+    if (file) source.file = file.slice(0, 160)
+    out.push(source)
+  }
+  return out.length ? out : null
+}
+
+/** Rimando di una carta: { source, page }, la pagina del PDF da rileggere. undefined = nessun cambio; null = toglilo. */
+export function cleanRefInput(input) {
+  if (input === undefined || input === null) return input
+  if (typeof input !== 'object' || Array.isArray(input)) throw new Error('ref deve essere { source, page }.')
+  const source = String(input.source ?? '').trim().toLowerCase()
+  if (!SOURCE_ID_RE.test(source)) throw new Error(`ref.source non valido: "${input.source}". Usa l'id di una fonte del mazzo (sources).`)
+  const ref = { source }
+  if (input.page !== undefined && input.page !== null) {
+    const page = Number(input.page)
+    if (!Number.isInteger(page) || page < 1 || page > 5000) throw new Error(`ref.page non valida: "${input.page}". È il numero della pagina del PDF, da 1.`)
+    ref.page = page
+  }
+  return ref
+}
+
+/** Il rimando deve puntare a una fonte del mazzo: altrimenti l'app non sa quale PDF aprire. */
+function assertRefSource(deck, ref) {
+  if (!ref) return
+  if (!(deck.sources ?? []).some(s => s.id === ref.source)) {
+    const known = (deck.sources ?? []).map(s => s.id)
+    throw new Error(`La fonte "${ref.source}" non è tra quelle del mazzo${known.length ? ` (${known.join(', ')})` : ''}: aggiungila con update_deck (sources).`)
+  }
+}
+
 function cleanCard(input, id) {
   const front = typeof input.front === 'string' ? input.front.trim() : ''
   if (!front) throw new Error('Ogni carta deve avere una domanda (front) non vuota.')
@@ -80,6 +132,8 @@ function cleanCard(input, id) {
   if (typeof input.note === 'string' && input.note.trim()) card.note = input.note.trim()
   const image = cleanImageInput(input.image)
   if (image) card.image = image
+  const ref = cleanRefInput(input.ref)
+  if (ref) card.ref = ref
   return card
 }
 
@@ -149,6 +203,7 @@ export function createDeckStore(dir, opts = {}) {
       ...(deck.description ? { description: deck.description } : {}),
       ...(DECK_COLORS.includes(deck.color) ? { color: deck.color } : {}),
       ...(deck.examDate && !Number.isNaN(Date.parse(deck.examDate)) ? { examDate: deck.examDate } : {}),
+      ...(Array.isArray(deck.sources) && deck.sources.length ? { sources: deck.sources } : {}),
       updatedAt: new Date().toISOString(),
       cards: deck.cards,
     }
@@ -176,6 +231,8 @@ export function createDeckStore(dir, opts = {}) {
           withoutAnswer: deck.cards.filter(c => !String(c.back ?? '').trim()).length,
           withNote: deck.cards.filter(c => String(c.note ?? '').trim()).length,
           withImage: deck.cards.filter(c => c.image?.src).length,
+          sources: (deck.sources ?? []).map(s => s.id),
+          withRef: deck.cards.filter(c => c.ref?.source).length,
           tags,
         })
       }
@@ -186,7 +243,7 @@ export function createDeckStore(dir, opts = {}) {
     return result
   }
 
-  async function create({ title, description, id, color, examDate, cards = [] }) {
+  async function create({ title, description, id, color, examDate, sources, cards = [] }) {
     const cleanTitle = String(title ?? '').trim()
     if (!cleanTitle) throw new Error('Serve un titolo per il mazzo.')
     const deckId = id ? String(id).trim() : slugify(cleanTitle)
@@ -195,7 +252,15 @@ export function createDeckStore(dir, opts = {}) {
     if ((await ids()).includes(deckId)) {
       throw new Error(`Esiste già un mazzo con id "${deckId}". Per aggiungere carte usa add_cards, oppure scegli un altro deck_id.`)
     }
-    const deck = { id: deckId, title: cleanTitle, description: description?.trim() || undefined, color: DECK_COLORS.includes(color) ? color : undefined, examDate: cleanExamDate(examDate) ?? undefined, cards: [] }
+    const deck = {
+      id: deckId,
+      title: cleanTitle,
+      description: description?.trim() || undefined,
+      color: DECK_COLORS.includes(color) ? color : undefined,
+      examDate: cleanExamDate(examDate) ?? undefined,
+      sources: cleanSourcesInput(sources) ?? undefined,
+      cards: [],
+    }
     const seen = new Set()
     let skipped = 0
     for (const c of cards) {
@@ -206,6 +271,7 @@ export function createDeckStore(dir, opts = {}) {
       }
       seen.add(key)
       const card = cleanCard(c, newCardId())
+      assertRefSource(deck, card.ref)
       await settleImage(deckId, card)
       deck.cards.push(card)
     }
@@ -226,6 +292,7 @@ export function createDeckStore(dir, opts = {}) {
       }
       seen.add(key)
       const card = cleanCard(c, newCardId())
+      assertRefSource(deck, card.ref)
       await settleImage(id, card)
       deck.cards.push(card)
       added.push(card)
@@ -255,6 +322,12 @@ export function createDeckStore(dir, opts = {}) {
     if (patch.note !== undefined) {
       if (String(patch.note).trim()) card.note = String(patch.note).trim()
       else delete card.note
+    }
+    if (patch.ref === null) delete card.ref
+    else if (patch.ref !== undefined) {
+      const ref = cleanRefInput(patch.ref)
+      assertRefSource(deck, ref)
+      card.ref = ref
     }
     const old = card.image?.src
     if (patch.image === null) delete card.image
@@ -315,6 +388,7 @@ export function createDeckStore(dir, opts = {}) {
       title: title || previous?.title || deckId,
       description: typeof data.description === 'string' ? data.description.trim() || undefined : previous?.description,
       color: DECK_COLORS.includes(data.color) ? data.color : previous?.color,
+      sources: (data.sources !== undefined ? cleanSourcesInput(data.sources) : previous?.sources) ?? undefined,
       cards: [],
     }
     const taken = new Set()
@@ -362,8 +436,11 @@ export function createDeckStore(dir, opts = {}) {
     return { deleted, missing, total: deck.cards.length }
   }
 
-  async function updateDeck(id, { title, description, color, examDate }) {
+  async function updateDeck(id, { title, description, color, examDate, sources }) {
     const deck = await read(id)
+    const nextSources = cleanSourcesInput(sources)
+    if (nextSources === null) delete deck.sources
+    else if (nextSources) deck.sources = nextSources
     const exam = cleanExamDate(examDate)
     if (exam === null) delete deck.examDate
     else if (exam) deck.examDate = exam
@@ -407,6 +484,7 @@ export function createDeckStore(dir, opts = {}) {
       if (!String(c.source ?? '').trim()) problems.push('senza fonte (source)')
       if (String(c.note ?? '').length > 160) problems.push('post-it lungo: un trucco per ricordare sta in una o due righe')
       if (c.image?.src && isRepoSrc(c.image.src) && !(await images.exists(c.image.src))) problems.push(`immagine mancante: ${c.image.src}`)
+      if (c.ref?.source && !(deck.sources ?? []).some(s => s.id === c.ref.source)) problems.push(`rimanda alla fonte "${c.ref.source}", che il mazzo non ha (sources)`)
       if (problems.length) issues.push({ id: c.id, number: i + 1, front: c.front, problems })
     }
     // file di immagini del mazzo che nessuna carta usa più
@@ -423,6 +501,8 @@ export function createDeckStore(dir, opts = {}) {
       withImage: deck.cards.filter(c => c.image?.src).length,
       withNote: deck.cards.filter(c => String(c.note ?? '').trim()).length,
       examDate: deck.examDate ?? null,
+      sources: (deck.sources ?? []).map(s => s.id),
+      withRef: deck.cards.filter(c => c.ref?.source).length,
       tags,
       issues,
       unusedImages: unused,

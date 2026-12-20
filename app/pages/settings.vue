@@ -32,6 +32,21 @@ const sounds = computed({
   set: (v: boolean) => store.updateSettings({ sounds: v }),
 })
 
+// la voce del professore nella simulazione orale
+const voice = useVoice()
+const professor = computed({
+  get: () => store.state.settings.professor,
+  set: (v: boolean) => store.updateSettings({ professor: v }),
+})
+const voiceURI = computed({
+  get: () => store.state.settings.voiceURI,
+  set: (v: string) => store.updateSettings({ voiceURI: v }),
+})
+function tryVoice() {
+  voice.speak('Buongiorno. Prima domanda. Mi parli del ciclo di Deming.')
+}
+onBeforeUnmount(() => voice.stop())
+
 watch(newPerSession, v => store.updateSettings({ newPerSession: v }))
 watch(examCount, v => store.updateSettings({ examCount: v }))
 
@@ -110,6 +125,29 @@ const repoCount = computed(() => store.decks.value.filter(d => d.origin === 'rep
         <span class="field-label">Domande nella simulazione orale</span>
         <input v-model.number="examCount" class="input" type="number" inputmode="numeric" min="1" max="30">
       </label>
+      <label class="check">
+        <input v-model="professor" type="checkbox" :disabled="!voice.supported">
+        <span>
+          <strong>Il professore legge le domande</strong>
+          <span class="field-hint">
+            <template v-if="voice.supported">Nella simulazione orale la domanda arriva a voce, come all'esame, e il cronometro parte quando ha finito. Usa la sintesi vocale del dispositivo.</template>
+            <template v-else>Questo browser non ha la sintesi vocale.</template>
+          </span>
+        </span>
+      </label>
+      <div v-if="voice.supported && professor" class="field voice-field">
+        <label class="field-label" for="voice-pick">Voce del professore</label>
+        <div class="voice-row">
+          <select id="voice-pick" v-model="voiceURI" class="select">
+            <option value="">Automatica</option>
+            <option v-for="v in voice.voices.value" :key="v.voiceURI" :value="v.voiceURI">{{ v.name }}</option>
+          </select>
+          <button type="button" class="btn" @click="tryVoice"><Icon name="speaker" />Prova</button>
+        </div>
+        <span v-if="!voice.voices.value.length" class="field-hint">
+          Non trovo voci italiane: su Android le scarichi da Impostazioni › Sintesi vocale, su iPhone da Accessibilità › Contenuto letto ad alta voce › Voci.
+        </span>
+      </div>
       <label class="check">
         <input v-model="redSheet" type="checkbox">
         <span>
@@ -198,6 +236,9 @@ const repoCount = computed(() => store.decks.value.filter(d => d.origin === 'rep
 .check input { flex: none; width: 22px; height: 22px; margin-top: 1px; accent-color: var(--pen); }
 .check .field-hint { display: block; margin-top: 4px; }
 .check + .check { margin-top: 18px; }
+.field + .check { margin-top: 18px; }
+.voice-field { margin-top: 14px; }
+.voice-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .hint { margin: 14px 0 0 !important; color: var(--ink-soft); }
 
 /* tre anteprime del tavolo: il legno e la sua luce come appaiono davvero */

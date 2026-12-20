@@ -1,10 +1,28 @@
 <script setup lang="ts">
-import type { CardData, Grade } from '~/utils/types'
+import type { CardData, Grade, SourceRef } from '~/utils/types'
 
 const route = useRoute()
 const store = useMemora()
 const { show } = useToast()
 const cheer = useCheer()
+const dispense = useDispense()
+const voice = useVoice()
+onBeforeUnmount(() => voice.stop())
+
+// il professore legge la domanda ad alta voce (si accende e spegne qui e nelle impostazioni)
+const professor = computed({
+  get: () => store.state.settings.professor,
+  set: (v: boolean) => store.updateSettings({ professor: v }),
+})
+const withVoice = computed(() => professor.value && voice.supported)
+onMounted(() => { void dispense.preload(deckId.value) })
+
+const readTarget = ref<SourceRef | null>(null)
+function onRead(target: SourceRef) {
+  const result = dispense.open(deckId.value, target)
+  if (result === 'missing') readTarget.value = target
+  else if (result === 'blocked') show('Il browser ha bloccato la nuova scheda: consenti le finestre per questo sito')
+}
 
 const deckId = computed(() => String(route.params.id))
 const deck = computed(() => store.getDeck(deckId.value))
@@ -85,6 +103,11 @@ async function toggleRec() {
     return
   }
   audio.value?.pause()
+  // la voce del professore non deve finire nella registrazione
+  if (voice.speaking.value) {
+    voice.stop()
+    if (!timer) startTimer()
+  }
   const error = await startRec()
   if (error === 'denied') show('Per registrarti serve il permesso del microfono: lo concedi dalle impostazioni del browser')
   else if (error) show('Non trovo un microfono da usare')
@@ -111,10 +134,29 @@ function start() {
   index.value = 0
   revealed.value = false
   phase.value = 'run'
-  startTimer()
+  ask()
+}
+
+/** mostra la domanda: se c'è il professore la legge, e il cronometro parte quando ha finito di parlare */
+function ask() {
+  const card = current.value
+  if (!card) return
+  if (!withVoice.value) return startTimer()
+  stopTimer()
+  elapsed.value = 0
+  voice.speak(`${professorIntro(index.value, picked.value.length)} ${plainText(card.front)}`, { onEnd: startTimer })
+}
+
+/** "Può ripetere la domanda?" */
+function repeatQuestion() {
+  const card = current.value
+  if (!card) return
+  if (!timer) startTimer()
+  voice.speak(plainText(card.front))
 }
 
 async function reveal() {
+  voice.stop()
   if (revealed.value) return
   stopTimer()
   if (recording.value) await saveTake()
@@ -157,11 +199,12 @@ function judge(v: Verdict, from?: EventTarget | null) {
     if (index.value + 1 < picked.value.length) {
       index.value++
       revealed.value = false
-      startTimer()
+      ask()
     }
     else {
       phase.value = 'done'
       if (results.value.length) cheer.finish(known.value / results.value.length)
+      if (withVoice.value) voice.speak(known.value === results.value.length ? 'Molto bene. Abbiamo finito.' : 'Grazie, abbiamo finito.')
     }
   }
   if (!cheer.effects.value) return next()
@@ -177,7 +220,7 @@ const known = computed(() => results.value.filter(r => r.verdict === 3).length)
 const toReview = computed(() => results.value.filter(r => r.verdict < 3).map(r => r.card.id))
 
 function onKey(e: KeyboardEvent) {
-  if (phase.value !== 'run' || e.metaKey || e.ctrlKey || e.altKey) return
+  if (phase.value !== 'run' || readTarget.value || e.metaKey || e.ctrlKey || e.altKey) return
   if (!revealed.value && (e.key === ' ' || e.key === 'Enter')) {
     e.preventDefault()
     reveal()
@@ -227,6 +270,11 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
         <button type="button" class="icon-btn counter-btn" :disabled="count >= maxCount" aria-label="Una domanda in più" @click="count++">+</button>
       </div>
 
+      <label v-if="voice.supported" class="prof-check">
+        <input v-model="professor" type="checkbox">
+        <span>Il professore ti legge la domanda ad alta voce</span>
+      </label>
+
       <button type="button" class="btn btn-primary btn-big btn-block" :disabled="!pool.length" @click="start">
         <Icon name="voice" />
         Pesca {{ count }} {{ count === 1 ? 'carta' : 'carte' }}
@@ -247,7 +295,9 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
             :tag-index="tagIndexOf(current)"
             :notes="false"
             :mark="mark"
+            :sources="deck.sources"
             @flip="reveal"
+            @read="onRead"
           />
         </Transition>
       </section>
@@ -266,9 +316,25 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
               <template v-if="recording">Ferma {{ formatClock(recSeconds) }}</template>
               <template v-else>{{ takes[current.id] ? 'Registra di nuovo' : 'Registra la risposta' }}</template>
             </button>
-            <p class="clock" aria-live="off">Stai rispondendo da {{ clock }}</p>
+            <button
+              v-if="withVoice"
+              type="button"
+              class="icon-btn repeat-btn"
+              :class="{ on: voice.speaking.value }"
+              aria-label="Fai ripetere la domanda al professore"
+              title="Ripeti la domanda"
+              @click="repeatQuestion"
+            >
+              <Icon name="speaker" />
+            </button>
+            <p class="clock" aria-live="off">
+              <template v-if="voice.speaking.value">Ascolta la domanda…</template>
+              <template v-else>Stai rispondendo da {{ clock }}</template>
+            </p>
           </div>
-          <button type="button" class="btn btn-primary btn-big btn-block" @click="reveal">Gira la carta</button>
+          <button type="button" class="btn btn-primary btn-big btn-block" aria-keyshortcuts="Space Enter" @click="reveal">
+            Gira la carta<kbd class="key" aria-hidden="true">Spazio</kbd>
+          </button>
         </template>
         <button v-if="revealed && takes[current.id]" type="button" class="btn btn-block take-btn" @click="play(current.id)">
           <Icon :name="playing === current.id ? 'pause' : 'play'" />
@@ -283,8 +349,10 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
             class="grade"
             :class="{ chosen: mark === v.value }"
             :data-grade="v.value"
+            :aria-keyshortcuts="String(v.value)"
             @click="judge(v.value, $event.currentTarget)"
           >
+            <kbd class="key" aria-hidden="true">{{ v.value }}</kbd>
             <span class="grade-label">{{ v.label }}</span>
           </button>
         </div>
@@ -332,6 +400,7 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
       </div>
     </section>
     <audio ref="audio" preload="none" @ended="playing = null" @pause="playing = null" />
+    <SourceSheet v-if="deck" :deck-id="deck.id" :sources="deck.sources ?? []" :target="readTarget" @close="readTarget = null" />
   </main>
 </template>
 
@@ -382,6 +451,23 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
 .answer-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .answer-row .clock { margin: 0; }
 .answer-row:has(.rec-btn) .clock { flex: 1; text-align: right; }
+/* con il professore la riga ha un tasto in più: il cronometro va sotto, su una riga sua */
+.answer-row:has(.repeat-btn) { row-gap: 6px; }
+.answer-row:has(.repeat-btn) .clock { flex: 0 0 100%; text-align: center; }
+.repeat-btn { flex: none; color: var(--desk-ink); }
+.repeat-btn.on { animation: talk 1s ease-in-out infinite; }
+@keyframes talk { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .repeat-btn.on { animation: none; } }
+.prof-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  color: var(--desk-ink);
+  cursor: pointer;
+}
+.prof-check input { width: 20px; height: 20px; accent-color: var(--pen); }
 
 /* il registratore: un tasto con la lucina rossa che lampeggia mentre registra */
 .rec-btn { min-height: 44px; padding: 6px 14px; gap: 8px; font-variant-numeric: tabular-nums; }

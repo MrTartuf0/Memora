@@ -6,6 +6,7 @@ import { schedule, cardState, formatInterval, boxOf, capToDeadline, previewInter
 import { cleanImage, isSafeImageSrc } from '../app/utils/images.ts'
 import { daysUntil, countdown, toLocalInput } from '../app/utils/dates.ts'
 import { slugify, hashId, uniqueId, normalizeText, cleanTags } from '../app/utils/ids.ts'
+import { cleanSources, cleanRef, matchSource, fileKey, refLabel } from '../app/utils/sources.ts'
 
 test('formato con domande numerate in grassetto e risposte rientrate', () => {
   const text = `---
@@ -188,3 +189,33 @@ test('ripasso verso l\'esame: nessuna carta rimandata oltre la data', () => {
   assert.equal(previewIntervals(undefined, now, exam)[4], 47.5 * HOUR)
 })
 
+
+test('fonti del mazzo e pagine da rileggere', () => {
+  const sources = cleanSources([
+    { id: 'dispensa-1', title: 'Dispensa 1 – Basi di RM', file: '/Users/x/materiale/1_Dispensa_-_Basi_di_RM.pdf' },
+    { id: 'dispensa-6', title: 'Dispensa 6 – Digital Forensic', file: 'Dispensa_6.pdf' },
+    { id: 'Dispensa-6', title: 'doppione' },
+    { id: 'con spazi', title: 'id non valido' },
+    { id: 'slide', title: '' },
+  ])
+  assert.deepEqual(sources, [
+    { id: 'dispensa-1', title: 'Dispensa 1 – Basi di RM', file: '1_Dispensa_-_Basi_di_RM.pdf' },
+    { id: 'dispensa-6', title: 'Dispensa 6 – Digital Forensic', file: 'Dispensa_6.pdf' },
+  ])
+  assert.equal(cleanSources([]), undefined)
+  assert.deepEqual(cleanRef({ source: 'dispensa-6', page: 15 }), { source: 'dispensa-6', page: 15 })
+  assert.deepEqual(cleanRef({ source: 'dispensa-6', page: '7' }), { source: 'dispensa-6', page: 7 })
+  assert.deepEqual(cleanRef({ source: 'dispensa-6', page: 0 }), { source: 'dispensa-6' })
+  assert.equal(cleanRef({ page: 3 }), undefined)
+  assert.equal(cleanRef('dispensa-6'), undefined)
+  // il PDF si riconosce dal nome anche con prefissi, copie "(1)" o maiuscole diverse
+  assert.equal(fileKey('1_Dispensa_-_Basi_di_RM.pdf'), '1dispensabasidirm')
+  assert.equal(matchSource('86ac0976-1_Dispensa_-_Basi_di_RM.pdf', sources)?.id, 'dispensa-1')
+  assert.equal(matchSource('dispensa_6 (1).PDF', sources)?.id, 'dispensa-6')
+  assert.equal(matchSource('appunti.pdf', sources), undefined)
+  assert.equal(refLabel({ source: 'dispensa-6', page: 15 }, sources), 'Dispensa 6 – Digital Forensic, pag. 15')
+  // l'import JSON tiene fonti e rimandi
+  const r = parseImport(JSON.stringify({ title: 'X', sources: [{ id: 'd1', title: 'Dispensa 1', file: 'd1.pdf' }], cards: [{ front: 'A?', back: 'B', ref: { source: 'd1', page: 4 } }] }))
+  assert.deepEqual(r.sources, [{ id: 'd1', title: 'Dispensa 1', file: 'd1.pdf' }])
+  assert.deepEqual(r.cards[0].ref, { source: 'd1', page: 4 })
+})
