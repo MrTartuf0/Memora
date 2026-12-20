@@ -140,12 +140,15 @@ const repoCount = computed(() => store.decks.value.filter(d => d.origin === 'rep
         <div class="voice-row">
           <select id="voice-pick" v-model="voiceURI" class="select">
             <option value="">Automatica</option>
-            <option v-for="v in voice.voices.value" :key="v.voiceURI" :value="v.voiceURI">{{ v.name }}</option>
+            <option v-for="v in voice.voices.value" :key="v.voiceURI" :value="v.voiceURI">{{ v.name }}{{ v.localService ? '' : ' (online)' }}</option>
           </select>
           <button type="button" class="btn" @click="tryVoice"><Icon name="speaker" />Prova</button>
         </div>
-        <span v-if="!voice.voices.value.length" class="field-hint">
-          Non trovo voci italiane: su Android le scarichi da Impostazioni › Sintesi vocale, su iPhone da Accessibilità › Contenuto letto ad alta voce › Voci.
+        <span class="field-hint">
+          <template v-if="!voice.voices.value.length">Non trovo voci italiane su questo dispositivo. </template>
+          Le voci sono in ordine, dalla più naturale. Se suonano robotiche, scaricane una migliore (è gratis):
+          su iPhone e Mac da Impostazioni › Accessibilità › Contenuto letto ad alta voce › Voci › Italiano, scegliendo una voce «Premium» o «Migliorata»;
+          su Android da Impostazioni › Sintesi vocale. Su Chrome per computer c'è anche «Google italiano».
         </span>
       </div>
       <label class="check">

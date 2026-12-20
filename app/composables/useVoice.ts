@@ -22,20 +22,37 @@ function listen() {
 }
 
 const MALE = /giuseppe|diego|cosimo|luca|paolo|benigno|gianni|roberto|marco|andrea|alessio|riccardo/i
-const NATURAL = /natural|neural|enhanced|premium|online/i
 
-/** la voce scelta nelle impostazioni, altrimenti una voce italiana: meglio maschile e naturale, come un professore */
+/**
+ * Quanto suona naturale una voce, dal nome: le voci neurali di Edge, le Premium di Apple e quelle online di Google
+ * sono quasi umane; quelle compatte di sistema e le Eloquence di macOS (Eddy, Flo, Reed…) sono robotiche.
+ */
+export function voiceQuality(v: Pick<SpeechSynthesisVoice, 'name' | 'localService'>): number {
+  const name = v.name
+  let score = 0
+  if (/natural|neural/i.test(name)) score = 100
+  else if (/premium/i.test(name)) score = 95
+  else if (/enhanced|migliorat|avanzat|siri/i.test(name)) score = 85
+  else if (/google/i.test(name) && !v.localService) score = 80
+  else if (/network|online/i.test(name) || !v.localService) score = 60
+  if (/eddy|flo\b|grandma|grandpa|nonna|nonno|reed|rocko|sandy|shelley|eloquence|espeak|compact/i.test(name)) score -= 60
+  if (MALE.test(name)) score += 8
+  return score
+}
+
+/** le voci italiane dalla più naturale alla più robotica */
+export function rankVoices<T extends Pick<SpeechSynthesisVoice, 'name' | 'localService'>>(list: T[]): T[] {
+  return [...list].sort((a, b) => voiceQuality(b) - voiceQuality(a))
+}
+
+/** la voce scelta nelle impostazioni, altrimenti la più naturale tra quelle italiane */
 function pickVoice(preferred: string): SpeechSynthesisVoice | undefined {
   const list = italianVoices.value
   if (preferred) {
     const chosen = list.find(v => v.voiceURI === preferred)
     if (chosen) return chosen
   }
-  return list.find(v => NATURAL.test(v.name) && MALE.test(v.name))
-    ?? list.find(v => MALE.test(v.name))
-    ?? list.find(v => NATURAL.test(v.name))
-    ?? list.find(v => v.localService)
-    ?? list[0]
+  return rankVoices(list)[0]
 }
 
 const ORDINALS = ['Prima', 'Seconda', 'Terza', 'Quarta', 'Quinta', 'Sesta', 'Settima', 'Ottava', 'Nona', 'Decima']
@@ -68,8 +85,9 @@ export function useVoice() {
     u.lang = 'it-IT'
     const voice = pickVoice(store.state.settings.voiceURI)
     if (voice) u.voice = voice
-    u.rate = 0.96
-    u.pitch = 0.92
+    // velocità e tono naturali: abbassarli fa suonare la voce più finta
+    u.rate = 1
+    u.pitch = 1
     let finished = false
     const end = () => {
       if (finished) return
@@ -92,5 +110,8 @@ export function useVoice() {
     if (supported()) window.speechSynthesis.cancel()
   }
 
-  return { supported: supported(), voices: italianVoices, speak, stop, speaking }
+  /** le voci italiane del dispositivo, dalla più naturale */
+  const ranked = computed(() => rankVoices(italianVoices.value))
+
+  return { supported: supported(), voices: ranked, speak, stop, speaking }
 }
