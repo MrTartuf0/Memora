@@ -19,6 +19,18 @@ const redSheet = computed({
   get: () => store.state.settings.redSheet,
   set: (v: boolean) => store.updateSettings({ redSheet: v }),
 })
+const effects = computed({
+  get: () => store.state.settings.effects,
+  set: (v: boolean) => store.updateSettings({ effects: v }),
+})
+const haptics = computed({
+  get: () => store.state.settings.haptics,
+  set: (v: boolean) => store.updateSettings({ haptics: v }),
+})
+const sounds = computed({
+  get: () => store.state.settings.sounds,
+  set: (v: boolean) => store.updateSettings({ sounds: v }),
+})
 
 watch(newPerSession, v => store.updateSettings({ newPerSession: v }))
 watch(examCount, v => store.updateSettings({ examCount: v }))
@@ -104,8 +116,36 @@ const repoCount = computed(() => store.decks.value.filter(d => d.origin === 'rep
           <strong>Foglio rosso sulle risposte</strong>
           <span class="field-hint">
             Le parole chiave sono scritte in rosso e un foglio rosso trasparente le nasconde: prima provi a ricordarle,
-            poi tocchi il foglio per toglierlo o tiri la linguetta per scoprire una riga alla volta.
+            poi ogni tocco sul foglio ne scopre una (anche proprio quella che tocchi). Scopri tutto, o un colpo di lato, toglie il foglio.
           </span>
+        </span>
+      </label>
+    </section>
+
+    <section class="section panel">
+      <h2 class="section-title">Dopo ogni voto</h2>
+      <label class="check">
+        <input v-model="effects" type="checkbox">
+        <span>
+          <strong>Segni e coriandoli</strong>
+          <span class="field-hint">
+            Sulla carta compare un segno a penna rossa: fiore per Facile, cerchio per Bene, triangolo per Difficile, croce per Di nuovo.
+            Le risposte giuste lanciano coriandoli, che piovono ogni 5 giuste di fila e a fine pila.
+          </span>
+        </span>
+      </label>
+      <label class="check">
+        <input v-model="haptics" type="checkbox">
+        <span>
+          <strong>Vibrazione</strong>
+          <span class="field-hint">Un colpetto per le risposte giuste, due per Di nuovo. Funziona sui telefoni Android.</span>
+        </span>
+      </label>
+      <label class="check">
+        <input v-model="sounds" type="checkbox">
+        <span>
+          <strong>Suoni</strong>
+          <span class="field-hint">Due note per le risposte giuste, una più bassa per gli errori. Spenti finché non li accendi.</span>
         </span>
       </label>
     </section>
@@ -157,6 +197,7 @@ const repoCount = computed(() => store.decks.value.filter(d => d.origin === 'rep
 .check { display: flex; align-items: flex-start; gap: 12px; margin-top: 4px; cursor: pointer; }
 .check input { flex: none; width: 22px; height: 22px; margin-top: 1px; accent-color: var(--pen); }
 .check .field-hint { display: block; margin-top: 4px; }
+.check + .check { margin-top: 18px; }
 .hint { margin: 14px 0 0 !important; color: var(--ink-soft); }
 
 /* tre anteprime del tavolo: il legno e la sua luce come appaiono davvero */

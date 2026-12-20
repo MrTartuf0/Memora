@@ -21,7 +21,7 @@ const STORAGE = {
   settings: 'memora:v1:settings',
 } as const
 
-export const DEFAULT_SETTINGS: Settings = { newPerSession: 20, examCount: 3, exams: {}, redSheet: true }
+export const DEFAULT_SETTINGS: Settings = { newPerSession: 20, examCount: 3, exams: {}, redSheet: true, effects: true, haptics: true, sounds: false }
 
 const isDeckColor = (c: unknown): c is DeckColor => typeof c === 'string' && (DECK_COLORS as string[]).includes(c)
 
@@ -175,8 +175,8 @@ function mergeSettings(raw: Partial<Settings>): Settings {
   const exams = isObject(raw.exams)
     ? Object.fromEntries(Object.entries(raw.exams).filter(([, v]) => typeof v === 'string' && (v === '' || !Number.isNaN(Date.parse(v)))))
     : {}
-  const redSheet = typeof raw.redSheet === 'boolean' ? raw.redSheet : DEFAULT_SETTINGS.redSheet
-  return { ...DEFAULT_SETTINGS, ...raw, exams, redSheet }
+  const flag = (k: 'redSheet' | 'effects' | 'haptics' | 'sounds') => (typeof raw[k] === 'boolean' ? raw[k] : DEFAULT_SETTINGS[k])
+  return { ...DEFAULT_SETTINGS, ...raw, exams, redSheet: flag('redSheet'), effects: flag('effects'), haptics: flag('haptics'), sounds: flag('sounds') }
 }
 
 let loaded = false
@@ -550,7 +550,9 @@ function updateSettings(patch: Partial<Settings>) {
   }
   if (patch.newPerSession !== undefined) state.settings.newPerSession = clamp(patch.newPerSession, 1, 999, DEFAULT_SETTINGS.newPerSession)
   if (patch.examCount !== undefined) state.settings.examCount = clamp(patch.examCount, 1, 30, DEFAULT_SETTINGS.examCount)
-  if (typeof patch.redSheet === 'boolean') state.settings.redSheet = patch.redSheet
+  for (const k of ['redSheet', 'effects', 'haptics', 'sounds'] as const) {
+    if (typeof patch[k] === 'boolean') state.settings[k] = patch[k]
+  }
   save.settings()
 }
 

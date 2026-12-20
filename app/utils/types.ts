@@ -118,6 +118,12 @@ export interface Settings {
   exams: Record<string, string>
   /** foglio rosso sulle risposte: copre le parole chiave finché non lo togli */
   redSheet: boolean
+  /** dopo ogni voto un segno a penna rossa sulla carta e, per le risposte giuste, i coriandoli */
+  effects: boolean
+  /** vibrazione a ogni voto (dove il telefono la permette) */
+  haptics: boolean
+  /** suoni a ogni voto: spenti di partenza, per chi studia in biblioteca */
+  sounds: boolean
 }
 
 /** Scomparto dello schedario: 0 = carte nuove, fuori dalla scatola; 1-5 = scomparti */

@@ -81,9 +81,10 @@ const status = computed(() => {
 
 /* la scheda in cima: avorio a puntini, tenuta da una graffetta, con un pezzo di washi del colore del mazzo */
 .stack-card {
-  --line: calc(var(--grid) * 2);
+  --line: var(--grid);
   --dot-x: calc(21px - var(--grid) / 2);
-  --dot-y: 0px;
+  /* righe a 28, 56, 84 px: i puntini cadono 2 px sotto ogni riga, nello spazio tra una riga e l'altra */
+  --dot-y: calc(30px - var(--grid) / 2);
   position: relative;
   border-radius: 6px;
   background-color: var(--paper);
@@ -142,7 +143,7 @@ const status = computed(() => {
 .stack-link:focus-visible { outline: none; }
 .stack-link:focus-visible::after { outline: 3px solid var(--pen); outline-offset: 4px; border-radius: 6px; }
 
-.stack-lines { padding: var(--grid) 14px var(--grid) 21px; }
+.stack-lines { padding: 0 14px 14px 21px; }
 
 .stack-line {
   margin: 0;

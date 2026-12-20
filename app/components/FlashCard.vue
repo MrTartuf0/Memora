@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CardData, DeckColor } from '~/utils/types'
+import type { CardData, DeckColor, Grade } from '~/utils/types'
 
 const props = withDefaults(defineProps<{
   card: CardData
@@ -9,7 +9,7 @@ const props = withDefaults(defineProps<{
   /** numero della carta nel mazzo: un punto di riferimento fisso */
   number?: number
   color?: DeckColor
-  /** posizione dell'argomento nel mazzo: decide colore e posto della linguetta */
+  /** posizione dell'argomento nel mazzo: decide colore e posto della bandierina */
   tagIndex?: number
   /** mostra il pulsante per attaccare un post-it */
   notes?: boolean
@@ -17,7 +17,9 @@ const props = withDefaults(defineProps<{
   sheet?: boolean
   /** quando è stata ripassata l'ultima volta (ms): va nel campo Data stampato sulla scheda */
   seen?: number | null
-}>(), { color: 'white', tagIndex: -1, notes: true, sheet: false, seen: null })
+  /** il voto appena dato: il segno a penna rossa che resta un attimo sulla carta */
+  mark?: Grade | null
+}>(), { color: 'white', tagIndex: -1, notes: true, sheet: false, seen: null, mark: null })
 
 const emit = defineEmits<{ flip: [], note: [], sheetShown: [] }>()
 
@@ -39,41 +41,85 @@ const viewer = ref<string | null>(null)
 // copre la risposta solo se c'è qualcosa da nascondere: parole chiave in grassetto o un'immagine sul retro
 const hasHidden = computed(() => /\*\*(?!\s)[^*]+?\*\*|__(?!\s)[^_]+?__/.test(props.card.back) || side.value === 'back')
 const covered = ref<HTMLElement | null>(null)
-const sheetTop = ref(0)
-const lifting = ref(false)
+const lifting = ref<'' | 'down' | 'left' | 'right'>('')
 const lifted = ref(false)
+const hiddenLeft = ref(0)
 const sheetDown = computed(() => props.sheet && props.flipped && hasHidden.value && !lifted.value)
 
+// le parole chiave sotto il foglio, in ordine di lettura; "peek" = già scoperta (un buco nel foglio)
+function keywords(): HTMLElement[] {
+  return covered.value ? [...covered.value.querySelectorAll<HTMLElement>('.fc-answer mark')] : []
+}
+function countHidden() {
+  hiddenLeft.value = keywords().filter(m => !m.classList.contains('peek')).length
+}
+
 watch(sheetDown, (down) => { if (down) emit('sheetShown') }, { immediate: true })
+// il retro compare a fine giro della carta: si contano le parole quando c'è, e di nuovo se la risposta cambia
+watch([sheetDown, covered, () => props.card.back], ([down, el]) => { if (down && el) countHidden() }, { flush: 'post' })
 
-function liftSheet() {
+/** Toglie il foglio: con un colpo di lato vola via da quella parte. */
+function liftSheet(dir: 'down' | 'left' | 'right' = 'down') {
   if (!sheetDown.value || lifting.value) return
-  lifting.value = true
-  setTimeout(() => { lifted.value = true }, 260)
+  lifting.value = dir
+  setTimeout(() => {
+    lifted.value = true
+    lifting.value = ''
+  }, 260)
 }
 
-// trascinando la linguetta il foglio scende e scopre la risposta una riga alla volta
-let drag: { id: number, y0: number, top0: number, moved: boolean } | null = null
-const maxTop = () => covered.value?.offsetHeight ?? 0
-function onTabDown(e: PointerEvent) {
-  e.preventDefault()
-  ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
-  drag = { id: e.pointerId, y0: e.clientY, top0: sheetTop.value, moved: false }
-}
-function onTabMove(e: PointerEvent) {
-  if (!drag || e.pointerId !== drag.id) return
-  const dy = e.clientY - drag.y0
-  if (Math.abs(dy) > 4) drag.moved = true
-  sheetTop.value = Math.min(maxTop(), Math.max(0, drag.top0 + dy))
-}
-function onTabUp() {
-  if (!drag) return
-  const moved = drag.moved
-  drag = null
-  if (!moved || sheetTop.value >= maxTop() - 28) liftSheet()
+function peek(mark: HTMLElement) {
+  mark.classList.add('peek')
+  countHidden()
+  // scoperte tutte le parole, il foglio se ne va da solo (e mostra anche lo schema)
+  if (hiddenLeft.value === 0) setTimeout(() => liftSheet('down'), 420)
 }
 
-defineExpose({ sheetDown, liftSheet })
+/** Un tocco sul foglio: scopre la parola toccata, altrimenti la prossima in ordine di lettura. */
+function revealNext(target?: EventTarget | null) {
+  if (!sheetDown.value || lifting.value) return
+  const hit = target instanceof Element ? target.closest('mark') : null
+  if (hit instanceof HTMLElement && covered.value?.contains(hit) && !hit.classList.contains('peek')) {
+    peek(hit)
+    return
+  }
+  const next = keywords().find(m => !m.classList.contains('peek'))
+  if (next) peek(next)
+  else liftSheet('down')
+}
+
+// il tocco scopre una parola, un colpo di lato toglie tutto il foglio; scorrere in verticale resta libero
+let swipe: { x: number, y: number, id: number } | null = null
+let dragged = false
+function onPointerDown(e: PointerEvent) {
+  if (!sheetDown.value) return
+  swipe = { x: e.clientX, y: e.clientY, id: e.pointerId }
+  dragged = false
+}
+function onPointerUp(e: PointerEvent) {
+  if (!swipe || e.pointerId !== swipe.id) return
+  const dx = e.clientX - swipe.x
+  const dy = e.clientY - swipe.y
+  swipe = null
+  // un trascinamento non è un tocco: non scopre parole
+  if (Math.hypot(dx, dy) > 10) dragged = true
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.8) liftSheet(dx > 0 ? 'right' : 'left')
+}
+function onCoveredClick(e: MouseEvent) {
+  if (!sheetDown.value) return
+  if (dragged) {
+    dragged = false
+    return
+  }
+  // sotto il foglio i link non si aprono: il tocco serve a scoprire le parole
+  if (e.target instanceof Element && e.target.closest('a')) e.preventDefault()
+  revealNext(e.target)
+}
+
+// dato il voto, il foglio si toglie: insieme al segno si vede la risposta intera
+watch(() => props.mark, (m) => { if (m) liftSheet('down') })
+
+defineExpose({ sheetDown, liftSheet, revealNext })
 
 const tag = computed(() => props.card.tags?.[0])
 const tabStyle = computed(() => {
@@ -118,7 +164,8 @@ function onFrontClick() {
         </div>
       </article>
 
-      <article v-else key="back" class="fc-face" aria-live="polite">
+      <article v-else key="back" class="fc-face" :class="{ shake: mark === 1 }" aria-live="polite">
+        <GradeMark v-if="mark" :grade="mark" class="fc-mark" :class="{ big: mark === 4 }" />
         <span v-if="tag" class="fc-tab">{{ tag }}</span>
         <div class="fc-scroll fc-back dotted">
           <header class="fc-head">
@@ -134,26 +181,25 @@ function onFrontClick() {
             </span>
           </header>
           <MdText class="fc-question-small" :text="card.front" />
-          <div ref="covered" class="fc-covered" :class="{ inked: sheet }">
+          <div
+            ref="covered"
+            class="fc-covered"
+            :class="{ inked: sheet, 'sheet-on': sheetDown }"
+            @pointerdown="onPointerDown"
+            @pointerup="onPointerUp"
+            @pointercancel="swipe = null"
+            @click="onCoveredClick"
+          >
+            <div v-if="sheetDown" class="sheet-bar" :class="{ going: lifting }">
+              <span class="sheet-left" aria-live="polite">
+                <template v-if="hiddenLeft">{{ hiddenLeft }} {{ hiddenLeft === 1 ? 'parola nascosta' : 'parole nascoste' }}</template>
+              </span>
+              <button type="button" class="sheet-all" @click.stop="liftSheet('down')">Scopri tutto</button>
+            </div>
             <MdText v-if="card.back" class="fc-answer" :text="card.back" />
             <p v-else class="fc-empty">Questa carta non ha ancora una risposta: aggiungila con la matita in alto.</p>
             <CardImage v-if="card.image && side === 'back'" class="fc-image" :image="card.image" @open="viewer = $event" />
-            <div
-              v-if="sheetDown"
-              class="red-sheet"
-              :class="{ lifting }"
-              :style="{ top: `${sheetTop - 8}px` }"
-            >
-              <span
-                class="red-sheet-tab"
-                aria-hidden="true"
-                @pointerdown="onTabDown"
-                @pointermove="onTabMove"
-                @pointerup="onTabUp"
-                @pointercancel="onTabUp"
-              />
-              <button type="button" class="red-sheet-body" aria-label="Foglio rosso sulle parole chiave: tocca per toglierlo" @click="liftSheet" />
-            </div>
+            <div v-if="sheetDown" class="red-sheet" :class="lifting && `lifting-${lifting}`" aria-hidden="true" />
           </div>
           <p v-if="card.source" class="fc-source">{{ card.source }}</p>
 
@@ -175,7 +221,7 @@ function onFrontClick() {
 
 <style scoped>
 .fc {
-  --line: calc(var(--grid) * 2);
+  --line: var(--grid);
   height: 100%;
   min-height: 280px;
 }
@@ -219,11 +265,13 @@ function onFrontClick() {
   border-radius: 6px;
 }
 
-/* ---- la scheda a puntini: un puntino ogni 14 px, il testo cammina sulle righe di puntini ---- */
+/* ---- la scheda a puntini: una fila di puntini ogni riga di testo, le parole ci si appoggiano sopra ---- */
 .fc-front,
 .fc-back {
   --dot-x: calc(var(--pad-x) - var(--grid) / 2);
-  --dot-y: 0px;
+  /* file di puntini a 16, 44, 72… px dall'alto: le righe di testo partono a 70 px (intestazione 42 + una riga),
+     così ogni fila cade 2 px sotto il bordo della riga, nello spazio tra le gambe di una riga e le teste della successiva */
+  --dot-y: calc(16px - var(--grid) / 2);
 }
 .fc-front {
   --pad-x: 21px;
@@ -240,7 +288,7 @@ function onFrontClick() {
   display: flex;
   align-items: flex-end;
   gap: 10px;
-  height: calc(var(--grid) * 3);
+  height: 42px;
   padding-bottom: 7px;
 }
 .fc-sticker {
@@ -279,7 +327,7 @@ function onFrontClick() {
 }
 
 .fc-question {
-  margin-top: var(--grid);
+  margin-top: var(--line);
   font-family: var(--font-print);
   font-optical-sizing: auto;
   font-size: 1.375rem;
@@ -292,16 +340,17 @@ function onFrontClick() {
 /* ---- retro: la risposta scritta sulla griglia ---- */
 .fc-question-small {
   font-family: var(--font-print);
-  font-size: 0.95rem;
+  font-size: 0.98rem;
   font-style: italic;
+  font-weight: 500;
   line-height: var(--line);
-  color: var(--ink-faint);
+  color: var(--ink);
 }
 .fc-question-small :deep(p) { margin: 0; }
 .fc-question-small :deep(mark) { background: none; font-weight: 600; }
 
 .fc-answer {
-  /* due righe di griglia: c'è posto per la linguetta del foglio rosso */
+  /* una riga vuota sopra la risposta: col foglio rosso ci stanno il conto delle parole e Scopri tutto */
   margin-top: var(--line);
   font-family: var(--font-print);
   font-optical-sizing: auto;
@@ -320,6 +369,30 @@ function onFrontClick() {
 .fc-image { margin: 26px 6px 6px; }
 .fc-front .fc-image { margin-top: 22px; }
 
+/* ---- il segno del maestro dopo il voto: grande, sopra la risposta, come sul quaderno ---- */
+.fc-mark {
+  --mark-width: 4.2;
+  position: absolute;
+  z-index: 6;
+  top: 48%;
+  left: 50%;
+  width: min(62%, 210px);
+  height: auto;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  /* inchiostro sulla carta: sopra il testo nero resta nero */
+  mix-blend-mode: multiply;
+}
+.fc-mark.big { width: min(72%, 250px); }
+/* la croce scuote un po' la carta, come per dire di no */
+.fc-face.shake { animation: fc-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes fc-shake {
+  15% { transform: translateX(-7px); }
+  35% { transform: translateX(6px); }
+  55% { transform: translateX(-4px); }
+  75% { transform: translateX(2px); }
+}
+
 /* ---- foglio rosso ---- */
 .fc-covered { position: relative; }
 /* con il foglio rosso le parole chiave sono scritte in rosso: sotto il foglio spariscono */
@@ -328,10 +401,15 @@ function onFrontClick() {
   color: var(--sheet-ink);
   font-weight: 700;
 }
+/* si scorre in verticale, il colpo di lato e il tocco li gestisce il foglio */
+.fc-covered.sheet-on { touch-action: pan-y; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* sotto il foglio lo schema non si apre: si vedrebbero le parole nascoste */
+.fc-covered.sheet-on :deep(.print) { pointer-events: none; }
 
 .red-sheet {
   position: absolute;
   z-index: 2;
+  top: -6px;
   left: -12px;
   right: -10px;
   bottom: -12px;
@@ -341,56 +419,74 @@ function onFrontClick() {
   /* come un filtro rosso: il rosso sparisce, il nero resta leggibile */
   mix-blend-mode: multiply;
   box-shadow: inset 0 0 0 1.5px rgba(110, 0, 8, 0.45);
+  pointer-events: none;
   transition: opacity 0.26s ease, transform 0.26s ease;
 }
-.red-sheet.lifting { opacity: 0; transform: translateY(28px) rotate(1.5deg); pointer-events: none; }
+.red-sheet.lifting-down { opacity: 0; transform: translateY(28px); }
+.red-sheet.lifting-left { opacity: 0; transform: translateX(-70%) rotate(-4deg); }
+.red-sheet.lifting-right { opacity: 0; transform: translateX(70%) rotate(4deg); }
 
-.red-sheet-body {
+/* ogni parola scoperta è un buco nel foglio: si vede la carta e la parola in rosso */
+.fc-covered.sheet-on .fc-answer :deep(mark.peek) {
+  position: relative;
+  z-index: 3;
+  /* il buco si allarga in alto e in basso senza spostare il testo (padding e margine si annullano) */
+  padding: 2px 1px;
+  margin: 0 -1px;
+  background: var(--paper);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1.5px rgba(90, 0, 6, 0.42);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: peek 0.18s ease-out;
+}
+@keyframes peek {
+  from { box-shadow: 0 0 0 0 rgba(90, 0, 6, 0.42); opacity: 0.4; }
+}
+
+/* sopra il foglio: quante parole restano e il tasto per toglierlo tutto */
+.sheet-bar {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  padding: 0;
+  z-index: 4;
+  left: 0;
+  right: -6px;
+  bottom: calc(100% + 1px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 27px;
+  transition: opacity 0.2s ease;
+}
+.sheet-bar.going { opacity: 0; }
+.sheet-left { font-size: 0.8rem; font-weight: 650; color: var(--ink-soft); }
+.sheet-all {
+  min-height: 26px;
+  padding: 2px 12px;
   border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-/* la linguetta da tirare */
-.red-sheet-tab {
-  position: absolute;
-  top: -22px;
-  left: 50%;
-  width: 76px;
-  height: 23px;
-  margin-left: -38px;
-  border-radius: 9px 9px 0 0;
+  border-radius: 999px;
   background: var(--sheet);
-  box-shadow: inset 0 1.5px 0 rgba(110, 0, 8, 0.45), inset 1.5px 0 0 rgba(110, 0, 8, 0.45), inset -1.5px 0 0 rgba(110, 0, 8, 0.45);
-  cursor: grab;
-  touch-action: none;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(60, 0, 0, 0.35);
 }
-.red-sheet-tab::before {
-  content: '';
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  top: 8px;
-  height: 7px;
-  border-top: 2px solid rgba(60, 0, 4, 0.55);
-  border-bottom: 2px solid rgba(60, 0, 4, 0.55);
-}
-.red-sheet-tab:active { cursor: grabbing; }
+.sheet-all:active { transform: translateY(1px); }
 
 @media (prefers-reduced-motion: reduce) {
+  .fc-face.shake { animation: none; }
   .red-sheet { transition: opacity 0.12s; }
-  .red-sheet.lifting { transform: none; }
+  .red-sheet[class*='lifting-'] { transform: none; }
+  .fc-covered.sheet-on .fc-answer :deep(mark.peek) { animation: none; }
 }
+
 
 .fc-source {
   margin: var(--line) 0 0;
   line-height: var(--line);
   font-size: 0.82rem;
-  color: var(--ink-faint);
+  color: var(--ink-soft);
   text-align: right;
 }
 

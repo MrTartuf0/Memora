@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { CardData } from '~/utils/types'
+import type { CardData, Grade } from '~/utils/types'
 
 const route = useRoute()
 const store = useMemora()
 const { show } = useToast()
+const cheer = useCheer()
 
 const deckId = computed(() => String(route.params.id))
 const deck = computed(() => store.getDeck(deckId.value))
@@ -103,6 +104,7 @@ function play(id: string) {
 }
 
 function start() {
+  dropMark()
   dropTakes()
   picked.value = shuffle(pool.value).slice(0, count.value).map(c => c.id)
   for (const k of Object.keys(verdicts)) delete verdicts[k]
@@ -126,20 +128,46 @@ const VERDICTS: { value: Verdict, label: string }[] = [
 ]
 const STAMP: Record<Verdict, string> = { 1: 'non saputa', 2: 'parziale', 3: 'saputa' }
 
-function judge(v: Verdict) {
+// il segno a penna rossa resta un attimo sulla carta, poi si passa alla domanda dopo
+const mark = ref<Grade | null>(null)
+let markTimer: ReturnType<typeof setTimeout> | undefined
+let pendingNext: (() => void) | null = null
+function dropMark() {
+  clearTimeout(markTimer)
+  pendingNext = null
+  mark.value = null
+}
+function flushMark() {
+  const next = pendingNext
+  dropMark()
+  next?.()
+}
+onBeforeUnmount(dropMark)
+
+function judge(v: Verdict, from?: EventTarget | null) {
+  if (mark.value) return flushMark()
   const card = current.value
   if (!card) return
   verdicts[card.id] = v
   audio.value?.pause()
   store.review(deckId.value, card.id, v)
-  if (index.value + 1 < picked.value.length) {
-    index.value++
-    revealed.value = false
-    startTimer()
+  cheer.answer(v, from instanceof Element ? from : document.querySelector(`.verdicts .grade[data-grade="${v}"]`))
+
+  const next = () => {
+    if (index.value + 1 < picked.value.length) {
+      index.value++
+      revealed.value = false
+      startTimer()
+    }
+    else {
+      phase.value = 'done'
+      if (results.value.length) cheer.finish(known.value / results.value.length)
+    }
   }
-  else {
-    phase.value = 'done'
-  }
+  if (!cheer.effects.value) return next()
+  mark.value = v
+  pendingNext = next
+  markTimer = setTimeout(flushMark, cheer.markMs(v))
 }
 
 const results = computed(() => picked.value
@@ -218,6 +246,7 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
             :color="deck.color"
             :tag-index="tagIndexOf(current)"
             :notes="false"
+            :mark="mark"
             @flip="reveal"
           />
         </Transition>
@@ -252,8 +281,9 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
             :key="v.value"
             type="button"
             class="grade"
+            :class="{ chosen: mark === v.value }"
             :data-grade="v.value"
-            @click="judge(v.value)"
+            @click="judge(v.value, $event.currentTarget)"
           >
             <span class="grade-label">{{ v.label }}</span>
           </button>
@@ -262,7 +292,10 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
     </template>
 
     <section v-else-if="phase === 'done'" class="exam-page">
-      <h1 class="page-title">{{ known }} su {{ results.length }}</h1>
+      <div class="end-head">
+        <h1 class="page-title">{{ known }} su {{ results.length }}</h1>
+        <span v-if="results.length && known === results.length" class="end-sticker"><GradeMark :grade="4" /></span>
+      </div>
       <p class="lead">
         <template v-if="known === results.length">Tutte sapute. Prova un'altra estrazione.</template>
         <template v-else>Quelle che non sapevi sono finite tra le difficili.</template>

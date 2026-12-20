@@ -4,6 +4,7 @@ import type { CardData, CardEditorPatch, Grade, StudyMode } from '~/utils/types'
 const route = useRoute()
 const store = useMemora()
 const { show } = useToast()
+const cheer = useCheer()
 
 const deckId = computed(() => String(route.params.id))
 const deck = computed(() => store.getDeck(deckId.value))
@@ -58,11 +59,14 @@ function buildQueue() {
     const wanted = new Set(String(route.query.ids ?? '').split(',').filter(Boolean))
     ids = shuffle(cards.filter(c => wanted.has(c.id))).map(c => c.id)
   }
+  dropMark()
   queue.value = ids
   total.value = ids.length
   done.value = 0
   flipped.value = false
   missed.value = []
+  streak.value = 0
+  bestStreak.value = 0
   results[1] = results[2] = results[3] = results[4] = 0
   started.value = true
 }
@@ -92,6 +96,10 @@ watch(current, (card) => {
 
 const finished = computed(() => started.value && !queue.value.length)
 const reviewed = computed(() => results[1] + results[2] + results[3] + results[4])
+const rightShare = computed(() => (reviewed.value ? (results[3] + results[4]) / reviewed.value : 0))
+watch(finished, (f) => {
+  if (f && reviewed.value) cheer.finish(rightShare.value)
+})
 
 // le carte ancora da girare si vedono sotto quella in mano
 const pileLayers = computed(() => {
@@ -118,36 +126,78 @@ function flip() {
 
 // ---- foglio rosso ----
 const redSheet = computed(() => store.state.settings.redSheet)
-const cardRef = ref<{ sheetDown: boolean, liftSheet: () => void } | null>(null)
+const cardRef = ref<{ sheetDown: boolean, liftSheet: () => void, revealNext: () => void } | null>(null)
 function toggleSheet() {
   store.updateSettings({ redSheet: !redSheet.value })
   show(redSheet.value ? 'Foglio rosso sulle risposte' : 'Foglio rosso tolto: le risposte si vedono subito')
 }
 // la prima volta spiego come si usa
-const SHEET_HINT = 'memora:v1:hint-sheet'
+const SHEET_HINT = 'memora:v1:hint-sheet-2'
 function onSheetShown() {
   try {
     if (localStorage.getItem(SHEET_HINT)) return
     localStorage.setItem(SHEET_HINT, '1')
   }
   catch { return }
-  show('Ricorda le parole coperte, poi tocca il foglio rosso o tira la linguetta', 5000)
+  show('Tocca il foglio rosso per scoprire una parola chiave alla volta, o premi Scopri tutto', 5000)
 }
 
-function grade(g: Grade) {
+// ---- voto, segno sulla carta e serie di risposte giuste ----
+const mark = ref<Grade | null>(null)
+let markTimer: ReturnType<typeof setTimeout> | undefined
+let pendingNext: (() => void) | null = null
+const streak = ref(0)
+const bestStreak = ref(0)
+const MILESTONES = new Set([5, 10, 15, 20, 30, 40, 50, 75, 100])
+
+function dropMark() {
+  clearTimeout(markTimer)
+  pendingNext = null
+  mark.value = null
+}
+/** passa subito alla carta dopo, senza aspettare che il segno finisca */
+function flushMark() {
+  const next = pendingNext
+  dropMark()
+  next?.()
+}
+onBeforeUnmount(dropMark)
+
+function grade(g: Grade, from?: EventTarget | null) {
+  // un secondo tocco mentre c'è il segno: si va avanti subito
+  if (mark.value) return flushMark()
   const card = current.value
   if (!card || !flipped.value) return
   store.review(deckId.value, card.id, g)
+
+  streak.value = g >= 3 ? streak.value + 1 : 0
+  bestStreak.value = Math.max(bestStreak.value, streak.value)
+  const button = from instanceof Element ? from : document.querySelector(`.grades .grade[data-grade="${g}"]`)
+  cheer.answer(g, button)
+  if (g >= 3 && MILESTONES.has(streak.value)) {
+    cheer.milestone()
+    show(`${streak.value} giuste di fila!`)
+  }
+
+  const next = () => advance(card.id, g)
+  if (!cheer.effects.value) return next()
+  mark.value = g
+  pendingNext = next
+  markTimer = setTimeout(flushMark, cheer.markMs(g))
+}
+
+function advance(cardId: string, g: Grade) {
+  if (queue.value[0] !== cardId) return
   results[g]++
-  if (g <= 2 && !missed.value.includes(card.id)) missed.value.push(card.id)
+  if (g <= 2 && !missed.value.includes(cardId)) missed.value.push(cardId)
 
   const rest = queue.value.slice(1)
-  const p = store.progressOf(deckId.value, card.id)
+  const p = store.progressOf(deckId.value, cardId)
   if (g === 1) {
-    rest.splice(Math.min(3, rest.length), 0, card.id)
+    rest.splice(Math.min(3, rest.length), 0, cardId)
   }
   else if (g === 2 && mode.value === 'srs' && p && p.interval < 1) {
-    rest.splice(Math.min(8, rest.length), 0, card.id)
+    rest.splice(Math.min(8, rest.length), 0, cardId)
   }
   else {
     done.value++
@@ -213,7 +263,7 @@ function onKey(e: KeyboardEvent) {
   }
   else if (flipped.value && (e.key === ' ' || e.key === 'Enter') && cardRef.value?.sheetDown) {
     e.preventDefault()
-    cardRef.value.liftSheet()
+    cardRef.value.revealNext()
   }
   else if (flipped.value && ['1', '2', '3', '4'].includes(e.key)) {
     e.preventDefault()
@@ -286,6 +336,7 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
               :color="deck.color"
               :tag-index="currentTagIndex"
               :sheet="redSheet"
+              :mark="mark"
               @flip="flip"
               @note="noteOpen = true"
               @sheet-shown="onSheetShown"
@@ -304,8 +355,9 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
             :key="g.grade"
             type="button"
             class="grade"
+            :class="{ chosen: mark === g.grade }"
             :data-grade="g.grade"
-            @click="grade(g.grade)"
+            @click="grade(g.grade, $event.currentTarget)"
           >
             <span class="grade-label">{{ g.label }}</span>
             <span v-if="hints" class="grade-hint">{{ hints[g.grade] }}</span>
@@ -316,11 +368,15 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
 
     <section v-else-if="started" class="study-end">
       <template v-if="reviewed">
-        <h1 class="page-title">Pila finita</h1>
+        <div class="end-head">
+          <h1 class="page-title">Pila finita</h1>
+          <span v-if="!missed.length" class="end-sticker"><GradeMark :grade="4" /></span>
+        </div>
         <p class="lead">
           Hai ripassato {{ done }} {{ done === 1 ? 'carta' : 'carte' }}.
           <template v-if="missed.length">{{ missed.length }} {{ missed.length === 1 ? 'ti ha dato problemi' : 'ti hanno dato problemi' }}.</template>
           <template v-else>Nessun errore.</template>
+          <template v-if="bestStreak >= 3"> La serie più lunga: {{ bestStreak }} giuste di fila.</template>
         </p>
         <ul class="tally">
           <li v-for="g in GRADES" :key="g.grade" class="grade" :data-grade="g.grade">

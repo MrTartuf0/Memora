@@ -36,8 +36,8 @@
   /* carta avorio a puntini */
   --paper: #fbf8f0;
   --paper-edge: #e6dfcf;
-  --dot: #b9c0ca;
-  --grid: 14px;
+  --dot: #b4bcc7;
+  --grid: 28px;
   --ink: #2a2825;
   --ink-soft: #524e47;
   --ink-faint: #736e65;
@@ -375,9 +375,9 @@ a { color: inherit; }
 }
 
 /* carta a puntini: un puntino ogni --grid, i puntini scorrono con il testo.
-   --dot-x e --dot-y spostano la griglia per far cadere le righe di testo sui puntini. */
+   --dot-x e --dot-y spostano la griglia: ogni riga di testo sta tra due file di puntini, che non toccano mai le lettere. */
 .dotted {
-  background-image: radial-gradient(circle, var(--dot) 0 1.05px, transparent 1.5px);
+  background-image: radial-gradient(circle, var(--dot) 0 1.3px, transparent 1.75px);
   background-size: var(--grid) var(--grid);
   background-position: var(--dot-x, 0) var(--dot-y, 0);
   background-attachment: local;
@@ -618,6 +618,27 @@ a { color: inherit; }
 .grade-hint { font-size: 0.8rem; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
 
 .end-actions { display: grid; gap: 12px; margin-top: 26px; }
+
+/* il tasto appena premuto resta giù finché il segno è sulla carta */
+.grade.chosen { transform: translateY(2px); box-shadow: 0 0 0 var(--edge); }
+
+/* fine pila o simulazione senza errori: il fiore del maestro su un bollino di carta accanto al titolo */
+.end-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.end-sticker {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  margin: -14px 2px -10px 0;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: var(--lift-1);
+  transform: rotate(-8deg);
+  animation: sticker-in 0.32s cubic-bezier(0.2, 0.8, 0.3, 1.3) both;
+}
+.end-sticker .grade-mark { --mark-width: 7; width: 100%; height: 100%; mix-blend-mode: multiply; }
+@keyframes sticker-in { from { transform: rotate(-30deg) scale(0.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .end-sticker { animation: none; } }
 
 @media (min-width: 700px) {
   .study { padding-top: 24px; padding-bottom: 12px; }

@@ -13,7 +13,8 @@ Nell'app: studio con ripetizione spaziata, ripasso di tutte le carte, solo le di
 - **Richiamo attivo e ripetizione spaziata**: prima rispondi, poi giri la carta; le carte tornano quando stai per dimenticarle.
 - **Ripasso verso l'esame**: se il mazzo ha la data dell'esame, nessuna carta viene rimandata a dopo l'esame. Il prossimo ripasso arriva al massimo a metà del tempo che manca, così ogni carta passa ancora qualche volta, anche la mattina stessa.
 - **Parole e immagini insieme** (*dual coding*): a ogni carta si può attaccare un'immagine, sul retro con la risposta o sul fronte come indizio. Dal telefono si scatta o si sceglie una foto (anche lo screenshot di una slide): viene ridotta e salvata sul dispositivo, in IndexedDB, e funziona offline.
-- **Foglio rosso**: con il foglio rosso attivo le parole chiave sono scritte con un rosso che sotto il foglio sparisce. Prima provi a ricordarle guardando il resto della risposta e la struttura dello schema; poi tocchi il foglio per toglierlo o tiri la linguetta per scoprire una riga alla volta. Si accende e si spegne dalla sessione di studio o dalle impostazioni.
+- **Foglio rosso**: con il foglio rosso attivo le parole chiave sono scritte con un rosso che sotto il foglio sparisce. Prima provi a ricordarle guardando il resto della risposta e la struttura dello schema; poi ogni tocco sul foglio fa un buco sopra la prossima parola (o sopra quella che tocchi). Sopra il foglio c'è il conto delle parole ancora nascoste; *Scopri tutto*, o un colpo di lato, toglie il foglio, che se ne va da solo quando le hai scoperte tutte. Da tastiera: Spazio o Invio. Si accende e si spegne dalla sessione di studio o dalle impostazioni.
+- **Segno del maestro e coriandoli**: dopo ogni voto il foglio si toglie e sulla carta compare un segno a penna rossa, come sui quaderni giapponesi: fiore per *Facile*, cerchio per *Bene*, triangolo per *Difficile*, croce per *Di nuovo*. Le risposte giuste lanciano coriandoli di carta dal tasto premuto; ogni 5 giuste di fila e a fine pila ne piove una manciata, e una pila senza errori si chiude con il bollino col fiore. Il telefono vibra (Android) e, se li accendi, suonano due note. Un secondo tocco salta l'attesa. Tutto si spegne dalle impostazioni, e con "riduci movimento" del telefono restano solo i segni, senza animazioni.
 - **Simulazione orale registrata**: rispondi a voce, poi ti riascolti e confronti con la risposta. Le registrazioni restano in memoria e spariscono quando chiudi la simulazione.
 - **Post-it** per i trucchi da ricordare: acronimi, frasi, differenze da non confondere.
 
@@ -24,8 +25,8 @@ L'interfaccia è una scrivania, perché sulla carta si ricorda anche *dove* stav
 - **La home è la scrivania**: ogni mazzo è una pila di schede tenuta da una graffetta, con un pezzo di nastro washi del colore del mazzo, sempre nello stesso posto; lo spessore dice quante carte ha. Un post-it con il timbro della data riassume cosa c'è da fare oggi e quanto manca all'esame.
 - **Ogni mazzo è uno schedario** di plastica satinata con il metodo Leitner: le carte nuove in una pila sul tavolo, le altre in cinque scomparti con l'etichetta. Quando sai una carta passa allo scomparto dopo, quando la sbagli torna nel primo; quelle da ripassare sporgono col bordo vermiglio.
 - **Ogni carta ha punti di riferimento fissi**: in alto i campi stampati *No.* (il numero nel mazzo) e *Data* (l'ultimo ripasso), scritti a mano, e il bollino del colore del mazzo; la bandierina dell'argomento sta sempre nella stessa posizione e ha sempre lo stesso colore.
-- **Le risposte sono scritte sulla griglia a puntini**: un puntino ogni 14 px e le righe di testo appoggiate sui puntini. Le parole chiave sono passate con l'evidenziatore, i trucchi per ricordare stanno sui post-it scritti a mano.
-- **Le immagini sono stampe fissate con il nastro washi** sulla carta; si toccano per vederle a tutto schermo. Il foglio rosso è un foglio di plastica rossa trasparente con la sua linguetta.
+- **Le risposte sono scritte sulla griglia a puntini**: un puntino ogni 28 px e ogni riga di testo tra due file di puntini, che non toccano mai le lettere. Le parole chiave sono passate con l'evidenziatore, i trucchi per ricordare stanno sui post-it scritti a mano.
+- **Le immagini sono stampe fissate con il nastro washi** sulla carta; si toccano per vederle a tutto schermo. Il foglio rosso è un foglio di plastica rossa trasparente: ogni parola scoperta è un buco nel foglio.
 - **La simulazione orale finisce con i timbri**: tondi, a doppio anello, come i sigilli giapponesi.
 
 Caratteri: una sola famiglia, Source, con ruoli fissi. Source Serif per ciò che è stampato sulle schede, Source Sans per l'interfaccia, Source Code per i comandi; la calligrafia (Caveat) solo dove si scrive a mano: post-it, campi No. e Data, didascalie delle stampe.
@@ -38,14 +39,14 @@ Serve Node.js 22.18 o più recente.
 npm install
 npm run dev        # http://localhost:3000
 npm test           # test di parser, ripetizione spaziata e server MCP
-npm run generate   # sito statico in .output/public
+npm run generate   # sito statico in dist
 ```
 
 ## Pubblicare su Netlify
 
 1. Fai push della repo su GitHub.
 2. Su Netlify: **Add new project → Import an existing project → GitHub** e scegli la repo `Memora`.
-3. Le impostazioni di build sono già in `netlify.toml` (`npm run generate`, cartella `.output/public`): premi **Deploy**.
+3. Le impostazioni di build sono già in `netlify.toml` (comando `npm run generate`, cartella `dist`) e valgono più di quelle scritte nella pagina di Netlify: premi **Deploy**. Su Netlify Nuxt scrive il sito in `dist` (in locale in `.output/public`, con `dist` come collegamento); `public/_redirects` fa caricare l'app da ogni indirizzo.
 
 Da lì ogni push su `main` ripubblica l'app, compresi i mazzi nuovi o modificati.
 
