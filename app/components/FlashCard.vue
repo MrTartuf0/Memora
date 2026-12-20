@@ -169,8 +169,10 @@ function onFrontClick() {
               <span class="fc-field-value" aria-hidden="true">{{ seenLabel }}</span>
             </span>
           </header>
-          <MdText class="fc-question" :text="card.front" />
-          <CardImage v-if="card.image && side === 'front'" class="fc-image" :image="card.image" @open="viewer = $event" />
+          <MdText class="fc-question on-grid" :text="card.front" />
+          <GridSnap v-if="card.image && side === 'front'">
+            <CardImage class="fc-image" :image="card.image" @open="viewer = $event" />
+          </GridSnap>
         </div>
       </article>
 
@@ -190,7 +192,7 @@ function onFrontClick() {
               <span class="fc-field-value" aria-hidden="true">{{ seenLabel }}</span>
             </span>
           </header>
-          <MdText class="fc-question-small" :text="card.front" />
+          <MdText class="fc-question-small on-grid" :text="card.front" />
           <div
             ref="covered"
             class="fc-covered"
@@ -207,9 +209,11 @@ function onFrontClick() {
               </span>
               <button type="button" class="sheet-all" @click.stop="liftSheet('down')">Scopri tutto</button>
             </div>
-            <MdText v-if="card.back" class="fc-answer" :text="card.back" />
+            <MdText v-if="card.back" class="fc-answer on-grid" :text="card.back" />
             <p v-else class="fc-empty">Questa carta non ha ancora una risposta: aggiungila con la matita in alto.</p>
-            <CardImage v-if="card.image && side === 'back'" class="fc-image" :image="card.image" @open="viewer = $event" />
+            <GridSnap v-if="card.image && side === 'back'">
+              <CardImage class="fc-image" :image="card.image" @open="viewer = $event" />
+            </GridSnap>
             <div v-if="sheetDown" class="red-sheet" :class="lifting && `lifting-${lifting}`" aria-hidden="true" />
           </div>
           <p v-if="card.source || readRef" class="fc-source">
@@ -298,21 +302,27 @@ function onFrontClick() {
 }
 .fc-front {
   --pad-x: 21px;
+  --pad-r: 21px;
   cursor: pointer;
-  padding: 0 var(--pad-x) 28px;
+  padding: 0 var(--pad-r) 28px var(--pad-x);
 }
 .fc-back {
   --pad-x: 21px;
-  padding: 0 18px 28px var(--pad-x);
+  --pad-r: 18px;
+  padding: 0 var(--pad-r) 28px var(--pad-x);
 }
 
-/* intestazione stampata: bollino del colore del mazzo, nome del mazzo, campi No. e Data */
+/* intestazione stampata: bollino del colore del mazzo, nome del mazzo, campi No. e Data.
+   Come nei quaderni, la striscia dell'intestazione non ha puntini: i numeri scritti a mano non ci inciampano */
 .fc-head {
   display: flex;
   align-items: flex-end;
   gap: 10px;
   height: 42px;
-  padding-bottom: 7px;
+  /* la striscia va da bordo a bordo della carta */
+  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-x));
+  padding: 0 var(--pad-r) 7px var(--pad-x);
+  background: var(--paper);
 }
 .fc-sticker {
   flex: none;
@@ -539,7 +549,7 @@ function onFrontClick() {
 .fc-note-area {
   display: flex;
   justify-content: flex-end;
-  margin-top: 18px;
+  margin-top: var(--line);
 }
 .fc-note {
   max-width: 78%;
@@ -560,7 +570,8 @@ function onFrontClick() {
   padding: 6px 12px;
   border: 1.5px dashed color-mix(in srgb, var(--ink-faint) 60%, transparent);
   border-radius: 4px;
-  background: color-mix(in srgb, var(--postit-yellow) 22%, transparent);
+  /* un foglietto appoggiato: copre i puntini sotto la scritta */
+  background: color-mix(in srgb, var(--postit-yellow) 22%, var(--paper));
   color: var(--ink-soft);
   font-weight: 650;
   font-size: 0.9rem;

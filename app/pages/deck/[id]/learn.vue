@@ -211,6 +211,16 @@ function onClozeClick(e: MouseEvent) {
   if (el) tapSlot(Number(el.getAttribute('data-slot')))
 }
 
+/** gli spazi sono "pulsanti" in linea: Invio e spazio li toccano come un clic */
+function onClozeKey(e: KeyboardEvent) {
+  if (e.key !== 'Enter' && e.key !== ' ') return
+  const el = (e.target as Element | null)?.closest('[data-slot]')
+  if (!el) return
+  e.preventDefault()
+  e.stopPropagation()
+  tapSlot(Number(el.getAttribute('data-slot')))
+}
+
 /** metti in ordine: la voce toccata va in fondo all'elenco; toccata nell'elenco, torna tra quelle da sistemare */
 function pickStep(p: number) {
   if (!current.value?.pool || answered.value !== null) return
@@ -331,7 +341,8 @@ const clozeHtml = computed(() => {
     }
     const state = word ? 'full' : target.value === j ? 'target' : 'empty'
     const label = word ? `Spazio ${j + 1}: ${escapeHtml(word)}. Tocca per toglierla` : `Spazio ${j + 1}, vuoto`
-    return `<button type="button" class="slot" data-slot="${j}" data-state="${state}" aria-label="${label}">${escapeHtml(word) || '&nbsp;'}</button>`
+    // in linea come il testo: va a capo con la frase e non allarga la riga, così resta sulla griglia
+    return `<span role="button" tabindex="0" class="slot" data-slot="${j}" data-state="${state}" aria-label="${label}">${escapeHtml(word) || '&nbsp;'}</span>`
   })
 })
 
@@ -351,7 +362,7 @@ function onKey(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
   // Invio e spazio su un tasto con il fuoco li gestisce già il browser
-  const onButton = !!t?.closest('button, a')
+  const onButton = !!t?.closest('button, a, [role="button"]')
   if (e.key === 'Enter' || (e.key === ' ' && !onButton)) {
     if (onButton && e.key === 'Enter') return
     e.preventDefault()
@@ -422,12 +433,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <section class="learn-stage">
         <Transition name="next" mode="out-in">
           <article :key="current.key" ref="cardEl" class="learn-card paper dotted" :data-kind="current.kind">
-            <MdText class="learn-q" :text="current.card.front" />
+            <MdText class="learn-q on-grid" :text="current.card.front" />
             <p class="learn-hint">{{ hint }}</p>
 
             <!-- livello 1: scelta multipla -->
-            <ol v-if="current.kind === 'choice'" class="choices">
-              <li v-for="(o, i) in current.options" v-show="answered === null || choiceState(i) !== 'off'" :key="o.text">
+            <GridSnap v-if="current.kind === 'choice'" class="choices-snap">
+              <ol class="choices">
+                <li v-for="(o, i) in current.options" v-show="answered === null || choiceState(i) !== 'off'" :key="o.text">
                   <button
                     type="button"
                     class="choice"
@@ -446,42 +458,57 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                     <span v-else-if="choiceState(i) === 'right'" class="sr-only">(giusta)</span>
                     <span v-else-if="choiceState(i) === 'missed'" class="sr-only">(questa era quella giusta)</span>
                   </button>
-              </li>
-            </ol>
+                </li>
+              </ol>
+            </GridSnap>
             <div v-if="current.kind === 'choice' && answered !== null" class="choice-answer">
               <p class="answer-label">La risposta completa</p>
-              <MdText class="answer-md" :text="current.card.back" />
+              <MdText class="answer-md on-grid" :text="current.card.back" />
             </div>
 
             <!-- livello 2: completa le parole -->
             <!-- eslint-disable-next-line vue/no-v-html -->
-            <div v-if="current.kind === 'cloze'" class="md cloze" :data-done="answered !== null || undefined" @click="onClozeClick" v-html="clozeHtml" />
+            <div
+              v-if="current.kind === 'cloze'"
+              class="md cloze on-grid"
+              :data-done="answered !== null || undefined"
+              @click="onClozeClick"
+              @keydown="onClozeKey"
+              v-html="clozeHtml"
+            />
 
             <!-- livello 2: metti in ordine -->
-            <ol v-if="current.kind === 'sequence'" class="steps">
-              <li
-                v-for="(_, i) in current.order"
-                :key="i"
-                class="step"
-                :data-state="answered === null ? (placed[i] !== undefined ? 'full' : 'empty') : (sameWord(current.pool![placed[i]!] ?? '', current.order![i]!) ? 'ok' : 'ko')"
-              >
-                <span class="step-num" aria-hidden="true">{{ i + 1 }}</span>
-                <button
-                  v-if="answered === null && placed[i] !== undefined"
-                  type="button"
-                  class="step-text"
-                  :aria-label="`${i + 1}: ${current.pool![placed[i]!]}. Tocca per toglierla`"
-                  @click="pickStep(placed[i]!)"
+            <GridSnap v-if="current.kind === 'sequence'" class="steps-snap">
+              <ol class="steps">
+                <li
+                  v-for="(_, i) in current.order"
+                  :key="i"
+                  class="step"
+                  :data-state="answered === null ? (placed[i] !== undefined ? 'full' : 'empty') : (sameWord(current.pool![placed[i]!] ?? '', current.order![i]!) ? 'ok' : 'ko')"
                 >
-                  {{ current.pool![placed[i]!] }}
-                </button>
-                <span v-else-if="answered === null" class="step-text step-empty" />
-                <span v-else class="step-text">
-                  <template v-if="sameWord(current.pool![placed[i]!] ?? '', current.order![i]!)">{{ current.order![i] }}</template>
-                  <template v-else><s>{{ current.pool![placed[i]!] }}</s> {{ current.order![i] }}</template>
-                </span>
-              </li>
-            </ol>
+                  <button
+                    v-if="answered === null && placed[i] !== undefined"
+                    type="button"
+                    class="step-box"
+                    :aria-label="`${i + 1}: ${current.pool![placed[i]!]}. Tocca per toglierla`"
+                    @click="pickStep(placed[i]!)"
+                  >
+                    <span class="step-num" aria-hidden="true">{{ i + 1 }}</span>
+                    <span class="step-text">{{ current.pool![placed[i]!] }}</span>
+                  </button>
+                  <span v-else-if="answered === null" class="step-box step-empty">
+                    <span class="step-num" aria-hidden="true">{{ i + 1 }}</span>
+                  </span>
+                  <span v-else class="step-box">
+                    <span class="step-num" aria-hidden="true">{{ i + 1 }}</span>
+                    <span class="step-text">
+                      <template v-if="sameWord(current.pool![placed[i]!] ?? '', current.order![i]!)">{{ current.order![i] }}</template>
+                      <template v-else><s>{{ current.pool![placed[i]!] }}</s> {{ current.order![i] }}</template>
+                    </span>
+                  </span>
+                </li>
+              </ol>
+            </GridSnap>
           </article>
         </Transition>
       </section>
@@ -561,10 +588,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <template v-else-if="phase === 'done'">
       <section class="learn-stage">
         <article class="learn-card paper dotted level-card">
-          <div class="end-head">
-            <h1 class="level-title">Ora ricordala tutta</h1>
-            <span v-if="perfect" class="end-sticker"><GradeMark :grade="4" /></span>
-          </div>
+          <span v-if="perfect" class="end-sticker level-sticker"><GradeMark :grade="4" /></span>
+          <h1 class="level-title">Ora ricordala tutta</h1>
           <p class="level-text">
             Livello 3: le stesse {{ total }} carte come flashcard. Prova a dire la risposta completa ad alta voce,
             poi gira la carta e segna come è andata. È qui che le carte entrano nello schedario.
@@ -638,13 +663,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   display: flex;
   flex-direction: column;
 }
+/*
+ * Il foglio a puntini come le flashcard: righe alte una casella che cominciano a 14 px dall'alto,
+ * puntini a 16, 44, 72… px. Ogni fila cade 2 px sotto il bordo di una riga, tra le gambe e le teste delle lettere.
+ * Le cose appoggiate sul foglio (risposte da scegliere, caselle da ordinare) occupano righe intere: GridSnap.
+ */
 .learn-card {
-  --dot-y: calc(18px - var(--grid) / 2);
+  --pad-x: 20px;
+  --dot-x: calc(var(--pad-x) - var(--grid) / 2);
+  --dot-y: calc(16px - var(--grid) / 2);
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 18px 16px 20px;
+  padding: 14px 16px var(--grid) var(--pad-x);
   border-radius: 6px;
   box-shadow: var(--lift-1);
 }
@@ -652,16 +684,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   font-family: var(--font-print);
   font-weight: 650;
   font-size: 1.16rem;
-  line-height: 1.3;
 }
 .learn-q :deep(p) { margin: 0; }
 .learn-q :deep(mark) { background: none; padding: 0; margin: 0; }
 .learn-hint {
-  margin: 8px 0 14px;
+  margin: 0;
   font-size: 0.9rem;
   font-weight: 600;
+  line-height: var(--grid);
   color: var(--ink-soft);
 }
+.choices-snap, .steps-snap { padding-top: 8px; }
 
 /* ---- scelta multipla: risposte numerate come in un compito ---- */
 .choices { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
@@ -732,65 +765,82 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   40%, 80% { transform: translateX(5px); }
 }
 
-.choice-answer {
-  margin-top: 16px;
-  padding-top: 12px;
+/* la risposta completa comincia dopo una riga vuota; la riga tratteggiata sta a metà di quella riga, lontana dai puntini */
+.choice-answer { position: relative; margin-top: var(--grid); }
+.choice-answer::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--grid) / -2);
   border-top: 1.5px dashed color-mix(in srgb, var(--ink-faint) 55%, transparent);
 }
-.answer-label { margin: 0 0 6px; font-size: 0.85rem; font-weight: 700; color: var(--ink-soft); }
-.answer-md { font-size: 0.98rem; line-height: 1.45; }
+.answer-label { margin: 0; font-size: 0.85rem; font-weight: 700; line-height: var(--grid); color: var(--ink-soft); }
+.answer-md { font-size: 1rem; }
 
-/* ---- completa: spazi sottolineati nel testo ---- */
-.cloze { font-size: 1rem; line-height: 2.05; }
-.cloze :deep(p), .cloze :deep(li) { line-height: 2.05; }
+/* ---- completa: spazi da riempire, scritti in linea con il testo ---- */
+.cloze { margin-top: var(--grid); font-size: 1rem; }
+/* in linea: vanno a capo con la frase e non allargano la riga. Il fondo copre la riga intera
+   (4 px sopra e sotto le lettere) ma non arriva ai puntini della riga dopo */
 .cloze :deep(.slot) {
-  display: inline-block;
-  min-width: 5.2em;
-  min-height: 1.6em;
-  margin: 0 2px;
-  padding: 0 7px;
-  border: 0;
-  border-bottom: 2px solid var(--ink-faint);
-  border-radius: 4px 4px 0 0;
-  background: color-mix(in srgb, var(--mild-blue) 16%, transparent);
+  padding: 4px 6px;
+  margin: 0 1px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--mild-blue) 16%, var(--paper));
+  box-shadow: inset 0 -2px 0 var(--ink-faint);
   color: var(--ink);
-  font: inherit;
   font-weight: 700;
-  line-height: 1.5;
-  vertical-align: baseline;
-  text-align: center;
   cursor: pointer;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
+.cloze :deep(.slot[data-state='empty']),
+.cloze :deep(.slot[data-state='target']) { padding-left: 2.4em; padding-right: 2.4em; }
 .cloze :deep(.slot[data-state='target']) {
-  border-bottom-color: var(--pen);
-  background: color-mix(in srgb, var(--mild-blue) 34%, transparent);
+  background: color-mix(in srgb, var(--mild-blue) 34%, var(--paper));
+  box-shadow: inset 0 -2px 0 var(--pen);
 }
-.cloze :deep(.slot[data-state='full']) { background: color-mix(in srgb, var(--mild-blue) 42%, transparent); border-bottom-color: var(--pen); }
-.cloze :deep(.slot[data-state='ok']) { background: color-mix(in srgb, var(--mild-green) 60%, transparent); border-bottom-color: #5b7d52; cursor: default; }
-.cloze :deep(.slot[data-state='ko']) { background: color-mix(in srgb, var(--mild-green) 45%, transparent); border-bottom-color: var(--pen-red); cursor: default; }
+.cloze :deep(.slot[data-state='full']) { background: color-mix(in srgb, var(--mild-blue) 42%, var(--paper)); box-shadow: inset 0 -2px 0 var(--pen); }
+.cloze :deep(.slot[data-state='ok']) { background: color-mix(in srgb, var(--mild-green) 60%, var(--paper)); box-shadow: inset 0 -2px 0 #5b7d52; cursor: default; }
+.cloze :deep(.slot[data-state='ko']) { background: color-mix(in srgb, var(--mild-green) 45%, var(--paper)); box-shadow: inset 0 -2px 0 var(--pen-red); cursor: default; }
 .cloze :deep(.slot s) { color: var(--pen-red-text); font-weight: 600; text-decoration-thickness: 2px; }
+.cloze :deep(.slot:focus-visible) { outline: 2px solid var(--pen); outline-offset: 1px; }
 
-/* ---- metti in ordine ---- */
+/* ---- metti in ordine: caselle numerate appoggiate sul foglio ---- */
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.step { display: grid; grid-template-columns: 28px 1fr; align-items: center; gap: 8px; }
-.step-num { font-family: var(--font-print); font-weight: 700; color: var(--ink-soft); text-align: right; }
-.step-text {
-  display: block;
+.step-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
+  min-height: 48px;
+  padding: 8px 12px 8px 10px;
   border: 1px solid color-mix(in srgb, var(--paper-edge) 60%, #9a9384);
   border-radius: 8px;
   background: color-mix(in srgb, var(--mild-blue) 30%, var(--paper));
   color: var(--ink);
   font: inherit;
   font-weight: 650;
+  line-height: 1.3;
   text-align: left;
 }
-button.step-text { cursor: pointer; }
-.step-empty { background: none; border: 1.5px dashed color-mix(in srgb, var(--ink-faint) 70%, transparent); }
-.step[data-state='ok'] .step-text { background: color-mix(in srgb, var(--mild-green) 40%, var(--paper)); }
-.step[data-state='ko'] .step-text { background: color-mix(in srgb, var(--mild-green) 30%, var(--paper)); border-color: var(--pen-red); }
+button.step-box { cursor: pointer; }
+.step-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--ink-faint);
+  border-radius: 50%;
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+.step-empty { background: var(--paper); border: 1.5px dashed color-mix(in srgb, var(--ink-faint) 70%, transparent); }
+.step[data-state='ok'] .step-box { background: color-mix(in srgb, var(--mild-green) 40%, var(--paper)); }
+.step[data-state='ko'] .step-box { background: color-mix(in srgb, var(--mild-green) 30%, var(--paper)); border-color: var(--pen-red); }
 .step s { color: var(--pen-red-text); font-weight: 600; margin-right: 4px; }
 
 /* ---- in basso: parole da scegliere, verdetto ---- */
@@ -864,10 +914,13 @@ button.step-text { cursor: pointer; }
 .key-hint { display: none; }
 @media (hover: hover) and (pointer: fine) { .key-hint { display: inline; } }
 
-.level-card { display: grid; align-content: start; gap: 12px; padding: 24px 18px; }
-.level-title { margin: 0; font-family: var(--font-print); font-size: 1.6rem; font-weight: 700; line-height: 1.15; }
-.level-text { margin: 0; line-height: 1.5; }
-.level-score { margin: 0; font-weight: 600; color: var(--ink-soft); }
+/* cartoncini tra un livello e l'altro: una riga vuota in cima, poi titolo, testo e punteggio sulle righe */
+.level-card { padding-top: calc(14px + var(--grid)); }
+.level-title { margin: 0 0 var(--grid); font-family: var(--font-print); font-size: 1.375rem; font-weight: 700; line-height: var(--grid); }
+.level-text { margin: 0 0 var(--grid); line-height: var(--grid); }
+.level-score { margin: 0; font-weight: 600; line-height: var(--grid); color: var(--ink-soft); }
+.level-sticker { position: absolute; top: 12px; right: 14px; margin: 0; }
+.level-sticker ~ .level-title { padding-right: 84px; }
 .end-actions { margin-top: 0; }
 
 .learn-note {

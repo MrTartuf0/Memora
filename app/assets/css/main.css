@@ -462,6 +462,20 @@ a { color: inherit; }
 .md a { color: var(--pen); }
 .md em { font-style: italic; }
 
+/*
+ * Testo scritto sulla griglia a puntini: ogni riga è alta una casella (--grid), paragrafi ed elenchi
+ * sono separati da una riga vuota, e niente dentro una riga la fa crescere (codice, titoletti).
+ * Così ogni fila di puntini cade nello spazio tra le gambe di una riga e le teste della successiva.
+ */
+.on-grid { line-height: var(--grid); }
+.on-grid p, .on-grid ul, .on-grid ol, .on-grid pre { margin: 0 0 var(--grid); }
+.on-grid li { margin: 0; }
+.on-grid > :last-child { margin-bottom: 0; }
+.on-grid .md-heading { margin: 0; }
+.on-grid code { line-height: 1; }
+.on-grid pre { padding: 0 12px; line-height: var(--grid); }
+.on-grid pre code { line-height: inherit; }
+
 /* ---------- campi ---------- */
 
 .field { display: grid; gap: 6px; margin-bottom: 16px; }
