@@ -422,7 +422,8 @@ function removeDeck() {
 a.mode:active { transform: translateY(1px); }
 .mode-name { font-weight: 700; }
 .mode-desc { font-size: 0.9rem; color: var(--ink-soft); }
-.mode-off { opacity: 0.6; }
+/* non si tocca ancora: piatta, senza ombra, ma la scritta si legge */
+.mode-off { opacity: 0.85; box-shadow: none; }
 
 .modified { margin-top: 22px; }
 

@@ -46,6 +46,8 @@
   --pen: #2b4a80;
   --pen-strong: #1f3864;
   --pen-red: #c93d29;
+  /* lo stesso vermiglio, più carico, per le scritte piccole in rosso: si leggono anche sul giallo */
+  --pen-red-text: #a3301f;
 
   /* evidenziatori dai toni tenui */
   --mild-yellow: #f2d266;
@@ -132,6 +134,7 @@
   --pen: #2c4878;
   --pen-strong: #20375e;
   --pen-red: #b93624;
+  --pen-red-text: #962a1b;
 
   --mild-yellow: #e3c45c;
   --mild-pink: #dc9aa9;
@@ -267,6 +270,19 @@ a { color: inherit; }
 .study-title,
 .muted,
 .clock { text-shadow: var(--desk-text-shadow); }
+
+/*
+ * Sulla carta si scrive con l'inchiostro, anche di sera: niente alone del tavolo (col tema scuro
+ * è un'ombra nera che sbava le lettere), testo "del tavolo" scritto in nero, e caselle, menu e date
+ * disegnati chiari come la carta su cui stanno.
+ */
+.paper, .sheet, .note, .panel, .mode, .deck-label, .postit, .btn, .grade, .search, .input, .textarea, .select {
+  --desk-text-shadow: none;
+  --desk-ink: var(--ink);
+  --desk-ink-soft: var(--ink-soft);
+  --desk-ink-contrast: var(--paper);
+  color-scheme: light;
+}
 
 /* ---------- barra in alto ---------- */
 

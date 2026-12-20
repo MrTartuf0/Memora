@@ -123,7 +123,7 @@ server.registerTool('create_deck', {
 
 server.registerTool('add_cards', {
   title: 'Aggiungi carte',
-  description: 'Aggiunge carte a un mazzo esistente. Le domande già presenti vengono saltate (puoi disattivarlo).',
+  description: 'Aggiunge carte a un mazzo esistente, ognuna con ref (pagina della dispensa) e quiz (scelta multipla) quando puoi. Le domande già presenti vengono saltate (puoi disattivarlo).',
   inputSchema: {
     deck_id: deckId,
     cards: z.array(cardInput).min(1),
@@ -172,7 +172,7 @@ server.registerTool('delete_cards', {
 
 server.registerTool('check_deck', {
   title: 'Controlla un mazzo',
-  description: 'Rilegge un mazzo come un revisore: risposte troppo lunghe per l\'orale, parole chiave mancanti, doppioni, carte senza argomento o fonte, immagini mancanti o non usate. Usalo dopo aver creato o modificato le carte, poi correggi con update_card.',
+  description: 'Rilegge un mazzo come un revisore: risposte troppo lunghe per l\'orale, parole chiave mancanti, doppioni, carte senza argomento o fonte, immagini mancanti o non usate, rimandi a fonti che il mazzo non ha, scelte multiple dove la giusta si riconosce dalla lunghezza. Usalo dopo aver creato o modificato le carte, poi correggi con update_card.',
   inputSchema: { deck_id: deckId },
   annotations: { readOnlyHint: true },
 }, safely(async ({ deck_id }) => {

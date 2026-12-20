@@ -527,9 +527,9 @@ const backTo = computed(() => ({ path: `/deck/${deckId.value}`, query: tag.value
   line-height: 1.05;
   text-align: center;
   transform: rotate(-12deg);
-  opacity: 0.86;
+  opacity: 0.9;
 }
-.stamp[data-verdict='1'] { color: var(--pen-red); }
+.stamp[data-verdict='1'] { color: var(--pen-red-text); }
 .stamp[data-verdict='2'] { color: var(--ink-soft); }
 .stamp[data-verdict='3'] { color: var(--pen); }
 </style>

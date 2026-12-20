@@ -608,7 +608,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   position: relative;
   height: 14px;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
   box-shadow: inset 0 1px 2px rgba(74, 48, 22, 0.22);
   overflow: hidden;
 }
@@ -626,7 +626,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   font-size: 0.66rem;
   font-weight: 800;
   line-height: 1;
-  color: var(--ink-faint);
+  color: var(--ink-soft);
 }
 .level-seg[data-current] { box-shadow: inset 0 1px 2px rgba(74, 48, 22, 0.22), 0 0 0 1.5px var(--ink-soft); }
 .level-seg[data-current] .level-num { color: var(--ink); }
@@ -675,7 +675,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   padding: 10px 12px 10px 10px;
   border: 1px solid color-mix(in srgb, var(--paper-edge) 60%, #9a9384);
   border-radius: 8px;
-  background: #fffdf8;
+  /* un foglietto un po' più chiaro della carta, come i campi da compilare */
+  background: color-mix(in srgb, var(--paper) 70%, #fff);
   color: var(--ink);
   font: inherit;
   font-size: 0.98rem;
@@ -718,11 +719,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 .choice[data-state='right'],
 .choice[data-state='missed'] {
-  background: color-mix(in srgb, var(--mild-green) 34%, #fffdf8);
+  background: color-mix(in srgb, var(--mild-green) 34%, var(--paper));
   border-color: color-mix(in srgb, var(--mild-green) 70%, #5b7d52);
 }
 .choice[data-state='wrong'] {
-  background: color-mix(in srgb, var(--mild-pink) 34%, #fffdf8);
+  background: color-mix(in srgb, var(--mild-pink) 34%, var(--paper));
   border-color: color-mix(in srgb, var(--mild-pink) 70%, #8c4a5a);
   animation: nudge 0.32s ease-in-out;
 }
@@ -767,7 +768,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .cloze :deep(.slot[data-state='full']) { background: color-mix(in srgb, var(--mild-blue) 42%, transparent); border-bottom-color: var(--pen); }
 .cloze :deep(.slot[data-state='ok']) { background: color-mix(in srgb, var(--mild-green) 60%, transparent); border-bottom-color: #5b7d52; cursor: default; }
 .cloze :deep(.slot[data-state='ko']) { background: color-mix(in srgb, var(--mild-green) 45%, transparent); border-bottom-color: var(--pen-red); cursor: default; }
-.cloze :deep(.slot s) { color: var(--pen-red); font-weight: 600; text-decoration-thickness: 2px; }
+.cloze :deep(.slot s) { color: var(--pen-red-text); font-weight: 600; text-decoration-thickness: 2px; }
 
 /* ---- metti in ordine ---- */
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -780,7 +781,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--paper-edge) 60%, #9a9384);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--mild-blue) 30%, #fffdf8);
+  background: color-mix(in srgb, var(--mild-blue) 30%, var(--paper));
   color: var(--ink);
   font: inherit;
   font-weight: 650;
@@ -788,9 +789,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 button.step-text { cursor: pointer; }
 .step-empty { background: none; border: 1.5px dashed color-mix(in srgb, var(--ink-faint) 70%, transparent); }
-.step[data-state='ok'] .step-text { background: color-mix(in srgb, var(--mild-green) 40%, #fffdf8); }
-.step[data-state='ko'] .step-text { background: color-mix(in srgb, var(--mild-green) 30%, #fffdf8); border-color: var(--pen-red); }
-.step s { color: var(--pen-red); font-weight: 600; margin-right: 4px; }
+.step[data-state='ok'] .step-text { background: color-mix(in srgb, var(--mild-green) 40%, var(--paper)); }
+.step[data-state='ko'] .step-text { background: color-mix(in srgb, var(--mild-green) 30%, var(--paper)); border-color: var(--pen-red); }
+.step s { color: var(--pen-red-text); font-weight: 600; margin-right: 4px; }
 
 /* ---- in basso: parole da scegliere, verdetto ---- */
 .learn-actions { display: grid; gap: 12px; }
@@ -813,8 +814,9 @@ button.step-text { cursor: pointer; }
   padding: 8px 13px;
   border: 1px solid color-mix(in srgb, var(--paper-edge) 60%, #9a9384);
   border-radius: 8px;
-  background: #fffdf8;
+  background: var(--paper);
   color: var(--ink);
+  color-scheme: light;
   font: inherit;
   font-weight: 650;
   box-shadow: 0 2px 0 color-mix(in srgb, var(--paper-edge) 70%, #8f8878);
@@ -832,11 +834,15 @@ button.step-text { cursor: pointer; }
 }
 
 .verdict {
+  --desk-text-shadow: none;
   display: grid;
   gap: 8px;
   padding: 14px 14px 14px;
   border-radius: 8px;
   background: var(--paper);
+  /* il verdetto è scritto sulla carta: inchiostro, non il colore del tavolo */
+  color: var(--ink);
+  color-scheme: light;
   box-shadow: var(--lift-1);
   animation: verdict-in 0.22s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }

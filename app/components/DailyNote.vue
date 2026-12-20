@@ -64,14 +64,14 @@ const exam = computed(() => {
   align-content: center;
   width: 46px;
   height: 46px;
-  border: 2px solid var(--pen-red);
+  border: 2px solid var(--pen-red-text);
   border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--postit), inset 0 0 0 3.2px var(--pen-red);
-  color: var(--pen-red);
+  box-shadow: inset 0 0 0 2px var(--postit), inset 0 0 0 3.2px var(--pen-red-text);
+  color: var(--pen-red-text);
   font-family: var(--font-ui);
   line-height: 1;
   transform: rotate(14deg);
-  opacity: 0.82;
+  opacity: 0.9;
 }
 .date-day { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .date-month { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 1px; }
@@ -87,7 +87,7 @@ const exam = computed(() => {
 .daily-list li::before { content: '– '; }
 .daily-exam {
   margin: 8px 0 0;
-  color: var(--pen-red);
+  color: var(--pen-red-text);
   font-weight: 700;
 }
 .daily-when { font-weight: 550; color: var(--pen); }

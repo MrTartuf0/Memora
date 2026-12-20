@@ -227,7 +227,7 @@ const EXAMPLES = [
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.pv-missing { color: var(--pen-red); font-style: italic; }
+.pv-missing { color: var(--pen-red-text); font-style: italic; }
 .pv-more { padding: 4px 2px; color: var(--desk-ink); font-weight: 600; text-shadow: var(--desk-text-shadow); }
 
 .target {
